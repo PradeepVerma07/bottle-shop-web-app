@@ -14,7 +14,6 @@ import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { Product, ProductVariant } from '../types/shopify';
 import { SizeSelectionModal } from '../components/SizeSelectionModal';
 import { TrustBadges } from '../components/TrustBadges';
-import { Footer } from '../components/Footer';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 
@@ -101,29 +100,6 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Top Navigation Bar */}
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          onPress={onBack}
-          style={styles.iconBtn}
-          accessibilityLabel="Back to catalog"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-
-        <Text style={styles.topBarTitle} numberOfLines={1}>
-          {product.vendor}
-        </Text>
-
-        <TouchableOpacity
-          onPress={onNavigateToCart}
-          style={styles.iconBtn}
-          accessibilityLabel="View Cart"
-        >
-          <Ionicons name="cart-outline" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
-
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -255,8 +231,7 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* Real Bottom Footer */}
-        <Footer />
+        <View style={{ height: 32 }} />
       </ScrollView>
 
       {/* Bottle Size Selection Modal */}
@@ -322,6 +297,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   productTitle: {
+    fontFamily: typography.fontFamilyDisplay,
     fontSize: 22,
     fontWeight: '900',
     color: colors.textPrimary,

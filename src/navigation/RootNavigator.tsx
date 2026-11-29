@@ -60,15 +60,19 @@ export const RootNavigator: React.FC = () => {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 
-      {/* Persistent App Header (unless in modal search or detail) */}
-      {!selectedProduct && !isSearchActive && !isOrderHistoryActive && (
-        <Header
-          onOpenSearch={handleOpenSearch}
-          onOpenWishlist={handleOpenWishlist}
-          onOpenCart={handleOpenCart}
-          onOpenMenu={() => setIsMenuOpen(true)}
-        />
-      )}
+      {/* Persistent App Header on all screens */}
+      <Header
+        showBack={Boolean(selectedProduct || isSearchActive || isOrderHistoryActive)}
+        onBack={() => {
+          if (selectedProduct) setSelectedProduct(null);
+          else if (isOrderHistoryActive) setIsOrderHistoryActive(false);
+          else if (isSearchActive) setIsSearchActive(false);
+        }}
+        onOpenSearch={handleOpenSearch}
+        onOpenWishlist={handleOpenWishlist}
+        onOpenCart={handleOpenCart}
+        onOpenMenu={() => setIsMenuOpen(true)}
+      />
 
       {/* Main Viewport */}
       <View style={styles.viewport}>
@@ -125,18 +129,16 @@ export const RootNavigator: React.FC = () => {
         )}
       </View>
 
-      {/* Bottom Tab Bar (shown when not viewing product details or search modal) */}
-      {!selectedProduct && !isSearchActive && !isOrderHistoryActive && (
-        <BottomTabBar
-          activeTab={activeTab}
-          onTabPress={(tab) => {
-            setSelectedProduct(null);
-            setIsSearchActive(false);
-            setIsOrderHistoryActive(false);
-            setActiveTab(tab);
-          }}
-        />
-      )}
+      {/* Persistent Bottom Tab Bar */}
+      <BottomTabBar
+        activeTab={activeTab}
+        onTabPress={(tab) => {
+          setSelectedProduct(null);
+          setIsSearchActive(false);
+          setIsOrderHistoryActive(false);
+          setActiveTab(tab);
+        }}
+      />
 
       {/* Slide-out Navigation Drawer Menu */}
       <NavigationDrawer

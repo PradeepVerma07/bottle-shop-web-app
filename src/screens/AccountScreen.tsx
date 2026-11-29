@@ -11,7 +11,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { BRAND_CONFIG } from '../config/brandConfig';
 import { useProviderState } from '../context/ProviderContext';
-import { Footer } from '../components/Footer';
 
 interface AccountScreenProps {
   onNavigateToOrderHistory: () => void;
@@ -73,7 +72,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
           onPress={() =>
             Alert.alert(
               'Saved Addresses',
-              'Primary Address:\n808 Bliss Road\nLongmeadow, MA 01106'
+              'Primary Address:\n923 Shaker Road\nLongmeadow, MA 01106'
             )
           }
           activeOpacity={0.8}
@@ -152,7 +151,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
         <Text style={styles.footerTradition}>Est. {BRAND_CONFIG.establishedYear}</Text>
       </View>
 
-      <Footer />
+      <View style={{ height: 24 }} />
     </ScrollView>
   );
 };
@@ -174,6 +173,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   headerTitle: {
+    fontFamily: typography.fontFamilyDisplay,
     fontSize: 26,
     fontWeight: '900',
     color: colors.textPrimary,

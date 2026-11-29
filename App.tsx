@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, Text } from 'react-native';
+import { StyleSheet, View, Text, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { ProviderStateProvider } from './src/context/ProviderContext';
 import { WishlistProvider } from './src/context/WishlistContext';
@@ -46,9 +46,11 @@ export default function App() {
         <WishlistProvider>
           <CartProvider>
             <AgeGateProvider>
-              <View style={styles.container}>
-                <StatusBar style="light" />
-                <RootNavigator />
+              <View style={styles.rootWrapper}>
+                <View style={styles.container}>
+                  <StatusBar style="light" />
+                  <RootNavigator />
+                </View>
               </View>
             </AgeGateProvider>
           </CartProvider>
@@ -59,9 +61,23 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  rootWrapper: {
+    flex: 1,
+    backgroundColor: '#0A0806',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: {
     flex: 1,
+    width: '100%',
+    maxWidth: 480, // Crisp mobile viewport frame
     backgroundColor: colors.background,
+    ...Platform.select({
+      web: {
+        boxShadow: '0px 0px 24px rgba(0, 0, 0, 0.8)',
+      },
+      default: {},
+    }),
   },
   errorContainer: {
     flex: 1,

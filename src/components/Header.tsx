@@ -25,21 +25,9 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { wishlistCount } = useWishlist();
   const { itemCount } = useCart();
-  const { isDemo, toggleDemoMode } = useProviderState();
 
   return (
     <View style={styles.container}>
-      {/* Provider Status Pill (top strip) */}
-      <TouchableOpacity
-        style={[styles.providerBanner, isDemo ? styles.demoBanner : styles.liveBanner]}
-        onPress={toggleDemoMode}
-        activeOpacity={0.7}
-      >
-        <Text style={styles.providerText}>
-          {isDemo ? '• DEMO MODE (Tap to switch to Live Storefront)' : '• LIVE SHOPIFY STOREFRONT (Tap to switch to Demo)'}
-        </Text>
-      </TouchableOpacity>
-
       <View style={styles.mainRow}>
         {/* Left Action: Hamburger or Back */}
         <View style={styles.sideCol}>
@@ -131,26 +119,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    paddingTop: Platform.OS === 'ios' ? 0 : 4,
+    paddingTop: Platform.OS === 'ios' ? 4 : 8,
     paddingBottom: spacing.sm,
-  },
-  providerBanner: {
-    paddingVertical: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  demoBanner: {
-    backgroundColor: '#8F6C2E',
-  },
-  liveBanner: {
-    backgroundColor: '#2D4C34',
-  },
-  providerText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#FFF',
-    letterSpacing: 0.5,
   },
   mainRow: {
     flexDirection: 'row',
@@ -173,70 +143,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   realHeaderLogo: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-  },
-  sealBadge: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: '#A0783B',
-    borderWidth: 2,
-    borderColor: '#E8DEC8',
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.4,
-    shadowRadius: 3,
-    elevation: 4,
-  },
-  sealInner: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#C59B51',
-    borderWidth: 1.5,
-    borderColor: '#73521E',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 2,
-  },
-  sealStars: {
-    fontSize: 6,
-    color: '#3A270E',
-    letterSpacing: 1.5,
-    marginBottom: -1,
-  },
-  sealBrandTop: {
-    fontSize: 7,
-    fontWeight: '800',
-    color: '#281907',
-    letterSpacing: 1,
-    lineHeight: 8,
-  },
-  sealBrandMain: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#1A0E03',
-    letterSpacing: 1.2,
-    lineHeight: 12,
-  },
-  sealBrandBottom: {
-    fontSize: 8,
-    fontWeight: '800',
-    color: '#281907',
-    letterSpacing: 1.5,
-    lineHeight: 9,
+    width: 66,
+    height: 66,
   },
   locationSubtitle: {
-    fontSize: typography.fontSizes.xs,
-    color: colors.gold,
-    letterSpacing: 1,
-    marginTop: 3,
-    fontWeight: '500',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 12,
+    color: colors.goldLight,
+    letterSpacing: 1.2,
+    marginTop: 2,
+    fontWeight: '600',
   },
   iconBtn: {
     padding: spacing.xs,

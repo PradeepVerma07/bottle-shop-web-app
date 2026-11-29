@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 // The Bottle Shop Visual Design Tokens
 // Handcrafted to match the authentic brand aesthetic:
 // Deep rich cellar tones, burnished gold accents, parchment product cards, cream typography
@@ -42,8 +44,16 @@ export const colors = {
 };
 
 export const typography = {
-  fontFamilyDisplay: 'System', // Bold condensed display styling
-  fontFamilyBody: 'System',    // Readable neutral sans
+  fontFamilyDisplay: Platform.select({
+    ios: 'Georgia',
+    android: 'serif',
+    default: 'Georgia, "Times New Roman", serif',
+  }),
+  fontFamilyBody: Platform.select({
+    ios: 'System',
+    android: 'Roboto',
+    default: 'system-ui, -apple-system, sans-serif',
+  }),
   fontSizes: {
     xs: 11,
     sm: 13,

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
+import { useProviderState } from '../context/ProviderContext';
 
 interface NavigationDrawerProps {
   visible: boolean;
@@ -32,6 +33,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onNavigateToCart,
   onNavigateToAll,
 }) => {
+  const { isDemo, toggleDemoMode } = useProviderState();
+
   const collections = [
     { title: 'Wine', handle: 'wine', icon: 'wine-outline' },
     { title: 'Spirits', handle: 'spirits', icon: 'flame-outline' },
@@ -62,12 +65,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <TouchableOpacity
-          style={styles.backdrop}
-          activeOpacity={1}
-          onPress={onClose}
-        />
-
+        {/* Left-docked Drawer Pane */}
         <View style={styles.drawerPane}>
           {/* Header */}
           <View style={styles.headerRow}>
@@ -164,6 +162,28 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               <Ionicons name="chevron-forward" size={18} color={colors.goldLight} />
             </TouchableOpacity>
 
+            {/* Integration Mode Switch */}
+            <View style={styles.providerCard}>
+              <Text style={styles.providerCardTitle}>STORE INTEGRATION</Text>
+              <TouchableOpacity
+                style={styles.providerToggleBtn}
+                onPress={toggleDemoMode}
+                activeOpacity={0.8}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.providerToggleText}>
+                    {isDemo ? 'Demo Mode' : 'Live Shopify Storefront'}
+                  </Text>
+                  <Text style={styles.providerToggleSub}>
+                    {isDemo ? 'Tap to switch to Live Storefront' : 'eazf8k-q9.myshopify.com'}
+                  </Text>
+                </View>
+                <View style={[styles.statusTag, isDemo ? styles.demoTag : styles.liveTag]}>
+                  <Text style={styles.statusTagText}>{isDemo ? 'DEMO' : 'LIVE'}</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+
             {/* Store Information Section */}
             <View style={styles.storeCard}>
               <Text style={styles.storeCardHeading}>OUR STORE</Text>
@@ -199,6 +219,13 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             </View>
           </ScrollView>
         </View>
+
+        {/* Right Backdrop */}
+        <TouchableOpacity
+          style={styles.backdrop}
+          activeOpacity={1}
+          onPress={onClose}
+        />
       </View>
     </Modal>
   );
@@ -217,7 +244,7 @@ const styles = StyleSheet.create({
     width: 320,
     maxWidth: '85%',
     backgroundColor: colors.surface,
-    borderLeftWidth: 1,
+    borderRightWidth: 1,
     borderColor: colors.border,
     paddingTop: Platform.OS === 'ios' ? 44 : 20,
     paddingBottom: 24,
@@ -237,23 +264,23 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   drawerLogo: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
   },
   headerTextCol: {
     marginLeft: spacing.sm,
     flex: 1,
   },
   drawerBrandTitle: {
-    fontSize: typography.fontSizes.sm,
-    fontWeight: '900',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 16,
+    fontWeight: '800',
     color: colors.textPrimary,
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
   },
   drawerLocationSubtitle: {
-    fontSize: 10,
-    color: colors.goldLight,
+    fontSize: 11,
+    color: colors.gold,
     marginTop: 2,
   },
   closeBtn: {
@@ -261,79 +288,129 @@ const styles = StyleSheet.create({
   },
   scrollList: {
     flex: 1,
-    paddingHorizontal: spacing.md,
   },
   quickActionsRow: {
     flexDirection: 'row',
+    padding: spacing.md,
     gap: spacing.sm,
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   quickActionBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
     backgroundColor: colors.surfaceElevated,
     paddingVertical: 10,
     borderRadius: borderRadius.sm,
+    gap: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
   quickActionText: {
-    fontSize: typography.fontSizes.xs,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.textPrimary,
   },
   sectionHeader: {
-    fontSize: typography.fontSizes.xs,
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 12,
     fontWeight: '800',
     color: colors.gold,
     letterSpacing: 1.5,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.base,
+    paddingBottom: spacing.xs,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  allProductsItem: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.goldMuted,
-    marginTop: 4,
+    borderBottomColor: 'rgba(255,255,255,0.04)',
   },
   menuItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 12,
   },
   menuItemText: {
     fontSize: typography.fontSizes.sm,
-    color: colors.textPrimary,
     fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  allProductsItem: {
+    backgroundColor: 'rgba(197, 155, 81, 0.08)',
+    marginTop: spacing.xs,
+  },
+  providerCard: {
+    margin: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  providerCardTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1.2,
+    marginBottom: 8,
+  },
+  providerToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  providerToggleText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  providerToggleSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  statusTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  demoTag: {
+    backgroundColor: '#8F6C2E',
+  },
+  liveTag: {
+    backgroundColor: '#2D4C34',
+  },
+  statusTagText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#FFF',
+    letterSpacing: 0.5,
   },
   storeCard: {
-    marginTop: spacing.lg,
-    backgroundColor: colors.surfaceElevated,
+    margin: spacing.md,
     padding: spacing.md,
+    backgroundColor: colors.surfaceElevated,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.border,
   },
   storeCardHeading: {
-    fontSize: typography.fontSizes.xs,
-    fontWeight: '900',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 13,
+    fontWeight: '800',
     color: colors.gold,
     letterSpacing: 1.5,
     marginBottom: spacing.xs,
   },
   storeAddressText: {
-    fontSize: typography.fontSizes.xs,
+    fontSize: 13,
     color: colors.textPrimary,
     lineHeight: 18,
   },
@@ -343,64 +420,64 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   hoursLabel: {
-    fontSize: typography.fontSizes.xs,
+    fontSize: 12,
     color: colors.textSecondary,
   },
   hoursValue: {
-    fontSize: typography.fontSizes.xs,
-    color: colors.textPrimary,
+    fontSize: 12,
     fontWeight: '600',
+    color: colors.textPrimary,
   },
   actionButtonsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
     marginTop: spacing.md,
-    gap: spacing.xs,
   },
   callBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.gold,
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderRadius: borderRadius.sm,
-    gap: 6,
+    gap: 4,
   },
   callBtnText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '900',
     color: colors.textInverse,
-    letterSpacing: 1,
   },
   directionsBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.gold,
     paddingVertical: 8,
     borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: colors.goldMuted,
-    gap: 6,
+    gap: 4,
   },
   directionsBtnText: {
     fontSize: 11,
     fontWeight: '800',
     color: colors.gold,
-    letterSpacing: 1,
   },
   drawerFooter: {
-    marginTop: spacing.xl,
-    paddingBottom: spacing.lg,
     alignItems: 'center',
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
   },
   complianceText: {
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textMuted,
-    letterSpacing: 1,
+    textAlign: 'center',
   },
   supportLocalText: {
-    fontSize: 11,
-    color: colors.goldLight,
-    fontWeight: '700',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 13,
+    color: colors.gold,
     marginTop: 4,
     fontStyle: 'italic',
   },
