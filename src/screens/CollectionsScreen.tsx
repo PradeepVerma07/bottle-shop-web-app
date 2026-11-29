@@ -203,7 +203,7 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
             />
           }
           renderItem={({ item }) => (
-            <View style={viewMode === 'grid' ? { width: GRID_CARD_WIDTH } : undefined}>
+            <View style={viewMode === 'grid' ? styles.gridCol : undefined}>
               <ProductCard
                 product={item}
                 layout={viewMode}
@@ -303,6 +303,9 @@ const styles = StyleSheet.create({
   gridRow: {
     justifyContent: 'space-between',
     marginBottom: spacing.md,
+  },
+  gridCol: {
+    width: '48%',
   },
   centerContainer: {
     flex: 1,

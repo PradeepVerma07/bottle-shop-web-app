@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   gridItem: {
-    width: GRID_ITEM_WIDTH,
+    width: '48%',
     height: 100,
     backgroundColor: colors.surfaceElevated,
     borderRadius: borderRadius.md,
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   },
   gridImage: {
     width: '100%',
-    height: '100%',
+    height: '85%',
   },
   gridTitleCol: {
     flex: 1,
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   productCol: {
-    width: GRID_ITEM_WIDTH,
+    width: '48%',
     marginBottom: spacing.xs,
   },
   appFooter: {
