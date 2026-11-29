@@ -1,0 +1,20 @@
+# ACCEPTANCE MATRIX — BOTTLE SHOP MOBILE
+
+| ID | Feature | Implementation Status | Verification Method | Verification Result | Evidence Location | Remaining Dependencies |
+|---|---|---|---|---|---|---|
+| F1 | Visual Identity & Theme Tokens (Dark cellar background, gold accents, parchment cards, cream text) | VERIFIED | TypeScript tokens, visual styling & bundling | PASSED | `src/theme/tokens.ts`, `docs/screenshots/step_12_shot_1.png` | None |
+| F2 | Navigation Architecture (5 Bottom Tabs: Home, Shop, Saved, Cart, Account + Stack Modals) | VERIFIED | Screen router inspection & bundle compilation | PASSED | `src/navigation/RootNavigator.tsx`, `BottomTabBar.tsx`, `docs/screenshots/step_12_shot_2.png` | None |
+| F3 | Age Gate Confirmation (21+ legal compliance requirement with persistence) | VERIFIED | Modal state & AsyncStorage key `@bottle_shop_age_verified_v1` | PASSED | `src/components/AgeGateModal.tsx`, `docs/screenshots/step_10_shot_1.png` | None |
+| F4 | Home Screen (Hero Banner with Blanton's, Shop By Collection 2x2 grid, Gifts/Deals pills) | VERIFIED | Brand config & layout walkthrough | PASSED | `src/screens/HomeScreen.tsx`, `docs/screenshots/step_12_shot_1.png`, `step_12_shot_2.png` | None |
+| F5 | Collections & Sub-categories (Pill filters: All, Red, White, Sparkling) | VERIFIED | Filter state updates in `CollectionsScreen` | PASSED | `src/screens/CollectionsScreen.tsx`, `docs/screenshots/step_14_shot_1.png` | None |
+| F6 | Catalog Grid (2-column parchment cards, bottle images, prices, titles) | VERIFIED | Component rendering & list mode toggle | PASSED | `src/components/ProductCard.tsx`, `docs/screenshots/step_14_shot_1.png` | None |
+| F7 | Search & Filter Drawer (Wine type, Bottle size, Price range, Show results) | VERIFIED | Automated search test & filter drawer component | PASSED | `tests/cartAndDemoJourney.test.ts`, `src/components/FilterDrawer.tsx` | None |
+| F8 | Product Details Screen (Price left, Rating right, Trust badges row, Tasting notes) | VERIFIED | Integration test with Pine Ridge Cabernet | PASSED | `tests/cartAndDemoJourney.test.ts`, `docs/screenshots/step_16_shot_2.png`, `step_18_shot_1.png` | None |
+| F9 | Bottle Size Selector Modal (Radio choices, dynamic price and variant update) | VERIFIED | Variant selection & price recalculation test | PASSED | `tests/cartAndDemoJourney.test.ts`, `docs/screenshots/step_18_shot_2.png` | None |
+| F10 | custom.rating Metafield Parsing (Strict validation, scale, no synthetic fabrication) | VERIFIED | Unit tests for standard JSON, float string, out-of-bounds | PASSED | `tests/ratingService.test.ts` (5 tests passed) | None |
+| F11 | Persistent Wishlist (Add/remove hearts, count sync, offline AsyncStorage) | VERIFIED | Context state, card heart toggle without navigation | PASSED | `src/context/WishlistContext.tsx`, `src/screens/WishlistScreen.tsx` | None |
+| F12 | Cart Management (Line items, quantity steppers, subtotal calculation, persistence) | VERIFIED | Full cart calculation unit tests (addition, update, removal) | PASSED | `tests/cartAndDemoJourney.test.ts`, `docs/screenshots/step_22_shot_1.png` | None |
+| F13 | Shopify Checkout Integration (Native Checkout Sheet Kit & Demo Checkout fallback) | VERIFIED | Safe simulated checkout modal & checkout sheet kit wiring | PASSED | `src/components/CheckoutModal.tsx`, `docs/screenshots/step_24_shot_1.png`, `step_26_shot_1.png` | Live store out-of-stock items |
+| F14 | Customer Account & Order History (Order cards, status badge, reorder) | VERIFIED | Orders screen layout & mock fixtures matching screenshots | PASSED | `src/screens/AccountScreen.tsx`, `src/screens/OrderHistoryScreen.tsx` | Customer Account API Client ID |
+| F15 | Catalog Eligibility Strategy (Tobacco/Cigar exclusion filter across all flows) | VERIFIED | Unit tests for tag, productType, and title filtering | PASSED | `tests/catalogEligibility.test.ts` (5 tests passed) | None |
+| F16 | Live vs Demo Provider Separation (No silent fallback, explicit error handling) | VERIFIED | GraphQL client implementation + provider resolver | PASSED | `src/services/shopify/` | None |
