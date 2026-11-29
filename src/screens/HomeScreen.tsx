@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,10 +7,14 @@ import {
   Image,
   TouchableOpacity,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { BRAND_CONFIG } from '../config/brandConfig';
+import { ProductCard } from '../components/ProductCard';
+import { Product } from '../types/shopify';
+import { useProviderState } from '../context/ProviderContext';
 
 interface HomeScreenProps {
   onNavigateToCollection: (handle: string, title?: string) => void;
@@ -24,6 +28,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToCollection,
   onNavigateToProduct,
 }) => {
+  const { activeProvider } = useProviderState();
+  const [newArrivals, setNewArrivals] = useState<Product[]>([]);
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchHomeCatalog = async () => {
+      try {
+        const response = await activeProvider.getProducts({ first: 16 });
+        if (isMounted && response?.products?.length > 0) {
+          // Top 4 as New Arrivals, next 4 as Featured Cellar
+          setNewArrivals(response.products.slice(0, 4));
+          setFeaturedProducts(response.products.slice(4, 8));
+        }
+      } catch (err) {
+        console.warn('Failed to load home products from Shopify Storefront', err);
+      } finally {
+        if (isMounted) setLoadingProducts(false);
+      }
+    };
+
+    fetchHomeCatalog();
+    return () => {
+      isMounted = false;
+    };
+  }, [activeProvider]);
+
   return (
     <ScrollView
       style={styles.container}
@@ -38,7 +70,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           resizeMode="cover"
         />
         <View style={styles.heroOverlay}>
+          <Text style={styles.heroEyebrow}>{BRAND_CONFIG.heroBanner.eyebrow}</Text>
           <Text style={styles.heroTitle}>{BRAND_CONFIG.heroBanner.title}</Text>
+          <Text style={styles.heroSubtitle}>{BRAND_CONFIG.heroBanner.subtitle}</Text>
           <View style={styles.heroDivider} />
 
           <TouchableOpacity
@@ -59,11 +93,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* 2. "SHOP BY COLLECTION" HEADING */}
       <View style={styles.headingRow}>
         <View style={styles.headingLine} />
-        <Text style={styles.sectionHeading}>SHOP BY COLLECTION</Text>
+        <Text style={styles.sectionHeading}>EXPLORE OUR COLLECTION</Text>
         <View style={styles.headingLine} />
       </View>
 
-      {/* 3. 2x2 COLLECTION GRID */}
+      {/* 3. 2x2 COLLECTION GRID (Real store imagery) */}
       <View style={styles.collectionGrid}>
         {BRAND_CONFIG.collectionGrid.map((item) => (
           <TouchableOpacity
@@ -115,7 +149,54 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* 5. HERITAGE STORY SECTION */}
+      {/* 5. REAL SHOPIFY "NEW ARRIVALS" SECTION */}
+      <View style={styles.headingRow}>
+        <View style={styles.headingLine} />
+        <Text style={styles.sectionHeading}>NEW ARRIVALS</Text>
+        <View style={styles.headingLine} />
+      </View>
+
+      {loadingProducts ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator size="small" color={colors.gold} />
+          <Text style={styles.loadingText}>Loading fresh arrivals from cellar...</Text>
+        </View>
+      ) : newArrivals.length > 0 ? (
+        <View style={styles.productsGrid}>
+          {newArrivals.map((product) => (
+            <View key={product.id} style={styles.productCol}>
+              <ProductCard
+                product={product}
+                onPress={() => onNavigateToProduct(product.handle)}
+              />
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {/* 6. REAL SHOPIFY "FEATURED CELLAR PICKS" SECTION */}
+      {featuredProducts.length > 0 && (
+        <>
+          <View style={styles.headingRow}>
+            <View style={styles.headingLine} />
+            <Text style={styles.sectionHeading}>FEATURED CELLAR PICKS</Text>
+            <View style={styles.headingLine} />
+          </View>
+
+          <View style={styles.productsGrid}>
+            {featuredProducts.map((product) => (
+              <View key={product.id} style={styles.productCol}>
+                <ProductCard
+                  product={product}
+                  onPress={() => onNavigateToProduct(product.handle)}
+                />
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+
+      {/* 7. HERITAGE STORY SECTION */}
       <View style={styles.heritageSection}>
         <View style={styles.heritageHeader}>
           <Text style={styles.heritageHeadline}>
@@ -126,9 +207,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </Text>
         </View>
 
+        <Image
+          source={{ uri: BRAND_CONFIG.heritageStory.imageUrl }}
+          style={styles.heritageImage}
+          resizeMode="cover"
+        />
+
         <Text style={styles.heritageBody}>
           {BRAND_CONFIG.heritageStory.body}
         </Text>
+
+        <View style={styles.storeLocationCard}>
+          <Ionicons name="location-outline" size={24} color={colors.gold} />
+          <View style={{ marginLeft: spacing.sm, flex: 1 }}>
+            <Text style={styles.storeAddressTitle}>The Bottle Shop</Text>
+            <Text style={styles.storeAddressLine}>808 Bliss Road, Longmeadow, MA 01106</Text>
+            <Text style={styles.storeHoursLine}>Mon–Sat: 9 AM – 9 PM · Sun: 10 AM – 6 PM</Text>
+          </View>
+        </View>
       </View>
     </ScrollView>
   );
@@ -165,6 +261,14 @@ const styles = StyleSheet.create({
     paddingRight: spacing.lg,
     paddingLeft: spacing.xl,
   },
+  heroEyebrow: {
+    fontSize: typography.fontSizes.xs,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 2,
+    marginBottom: spacing.xs,
+    textAlign: 'right',
+  },
   heroTitle: {
     fontSize: 28,
     fontWeight: '900',
@@ -175,6 +279,13 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.85)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 6,
+  },
+  heroSubtitle: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    textAlign: 'right',
+    marginTop: spacing.xs,
+    maxWidth: 240,
   },
   heroDivider: {
     width: 80,
@@ -307,5 +418,59 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     lineHeight: 20,
     textAlign: 'center',
+    marginVertical: spacing.sm,
+  },
+  heritageImage: {
+    width: '100%',
+    height: 180,
+    borderRadius: borderRadius.sm,
+    marginVertical: spacing.sm,
+  },
+  storeLocationCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginTop: spacing.sm,
+  },
+  storeAddressTitle: {
+    fontSize: typography.fontSizes.sm,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    letterSpacing: 1,
+  },
+  storeAddressLine: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  storeHoursLine: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.gold,
+    marginTop: 2,
+    fontWeight: '600',
+  },
+  loadingBox: {
+    padding: spacing.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  productsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    justifyContent: 'space-between',
+  },
+  productCol: {
+    width: GRID_ITEM_WIDTH,
+    marginBottom: spacing.xs,
   },
 });

@@ -44,40 +44,40 @@ export const BRAND_CONFIG: BrandConfig = {
   location: 'Longmeadow, MA',
   establishedYear: '1963',
   heroBanner: {
-    eyebrow: 'FEATURED SPIRIT',
+    eyebrow: 'OUR STORE',
     title: "BLANTON'S\nSINGLE BARREL",
-    subtitle: 'Exceptional craftsmanship from the original single barrel bourbon.',
+    subtitle: 'A great pour. Cold beer. Rare spirits.',
     ctaText: 'EXPLORE SPIRITS',
     categoryTarget: 'spirits',
-    imageUrl: 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?q=80&w=1200&auto=format&fit=crop', // Cellar bourbon bottle
+    imageUrl: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-hero.png?v=126436154627231367121795086168',
   },
   collectionGrid: [
     {
       id: 'wine',
       title: 'WINE',
       handle: 'wine',
-      imageUrl: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?q=80&w=600&auto=format&fit=crop', // Glass of red wine
+      imageUrl: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_19_2026_07_53_28_PM_d7f50404-8d7c-446f-9446-45abd0811f0f.png?v=1795098234&width=1200',
       categoryFilter: 'wine',
     },
     {
       id: 'spirits',
       title: 'SPIRITS',
       handle: 'spirits',
-      imageUrl: 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?q=80&w=600&auto=format&fit=crop', // Whiskey glass
+      imageUrl: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_20_2026_06_35_47_PM.png?v=1795179966&width=1200',
       categoryFilter: 'spirits',
     },
     {
       id: 'beer',
       title: 'BEER',
       handle: 'beer',
-      imageUrl: 'https://images.unsplash.com/photo-1608270586620-248524c67de9?q=80&w=600&auto=format&fit=crop', // Pint of beer
+      imageUrl: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_19_2026_07_53_21_PM.png?v=1795098268&width=1200',
       categoryFilter: 'beer',
     },
     {
       id: 'ready-to-drink',
       title: 'READY\nTO DRINK',
       handle: 'ready-to-drink',
-      imageUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?q=80&w=600&auto=format&fit=crop', // Cocktail with lime
+      imageUrl: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_20_2026_06_36_25_PM-1.png?v=1795180295&width=1200',
       categoryFilter: 'ready-to-drink',
     },
   ],
@@ -111,9 +111,9 @@ export const BRAND_CONFIG: BrandConfig = {
     },
   ],
   heritageStory: {
-    headline: 'A LONGMEADOW TRADITION',
-    caption: 'Longmeadow, 1963',
+    headline: 'ROOTED IN LONGMEADOW SINCE 1963',
+    caption: 'Good drinks bring people together.',
     body: 'For over six decades, The Bottle Shop has curated the finest domestic and imported wines, small-batch whiskeys, and local craft brews for our community.',
-    imageUrl: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-heritage.png',
+    imageUrl: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-heritage.png?v=143926765028071941541795086171',
   },
 };
