@@ -92,9 +92,7 @@ export const RootNavigator: React.FC = () => {
         ) : activeTab === 'home' ? (
           <HomeScreen
             onNavigateToCollection={handleNavigateToCollection}
-            onNavigateToProduct={(handle) => {
-              // Direct product routing if needed
-            }}
+            onSelectProduct={handleSelectProduct}
           />
         ) : activeTab === 'shop' ? (
           <CollectionsScreen

@@ -18,7 +18,7 @@ import { useProviderState } from '../context/ProviderContext';
 
 interface HomeScreenProps {
   onNavigateToCollection: (handle: string, title?: string) => void;
-  onNavigateToProduct: (handle: string) => void;
+  onSelectProduct: (product: Product) => void;
 }
 
 const { width } = Dimensions.get('window');
@@ -26,7 +26,7 @@ const GRID_ITEM_WIDTH = (width - spacing.md * 2 - spacing.md) / 2;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToCollection,
-  onNavigateToProduct,
+  onSelectProduct,
 }) => {
   const { activeProvider } = useProviderState();
   const [newArrivals, setNewArrivals] = useState<Product[]>([]);
@@ -167,7 +167,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <View key={product.id} style={styles.productCol}>
               <ProductCard
                 product={product}
-                onPress={() => onNavigateToProduct(product.handle)}
+                onPress={() => onSelectProduct(product)}
               />
             </View>
           ))}
@@ -188,7 +188,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <View key={product.id} style={styles.productCol}>
                 <ProductCard
                   product={product}
-                  onPress={() => onNavigateToProduct(product.handle)}
+                  onPress={() => onSelectProduct(product)}
                 />
               </View>
             ))}
