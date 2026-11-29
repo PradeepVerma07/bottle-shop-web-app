@@ -8,11 +8,13 @@ import {
   TouchableOpacity,
   Dimensions,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { BRAND_CONFIG } from '../config/brandConfig';
 import { ProductCard } from '../components/ProductCard';
+import { Footer } from '../components/Footer';
 import { Product } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
 
@@ -216,16 +218,71 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <Text style={styles.heritageBody}>
           {BRAND_CONFIG.heritageStory.body}
         </Text>
+      </View>
 
-        <View style={styles.storeLocationCard}>
-          <Ionicons name="location-outline" size={24} color={colors.gold} />
-          <View style={{ marginLeft: spacing.sm, flex: 1 }}>
-            <Text style={styles.storeAddressTitle}>The Bottle Shop</Text>
-            <Text style={styles.storeAddressLine}>808 Bliss Road, Longmeadow, MA 01106</Text>
-            <Text style={styles.storeHoursLine}>Mon–Sat: 9 AM – 9 PM · Sun: 10 AM – 6 PM</Text>
+      {/* 8. GATHERING SECTION: Good drinks bring people together */}
+      <View style={styles.gatheringCard}>
+        <Image
+          source={{
+            uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-gathering.png?v=21997490975334755551795086168',
+          }}
+          style={styles.gatheringImage}
+          resizeMode="cover"
+        />
+        <View style={styles.gatheringOverlay}>
+          <Text style={styles.gatheringHeadline}>GOOD DRINKS BRING PEOPLE TOGETHER.</Text>
+          <Text style={styles.gatheringSub}>
+            Cold craft brews, vintage cellar reserves, and rare small-batch spirits.
+          </Text>
+        </View>
+      </View>
+
+      {/* 9. REAL STORE SHOWCASE */}
+      <View style={styles.storeFeatureCard}>
+        <Image
+          source={{
+            uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-store.png?v=149653049372403487461795086171',
+          }}
+          style={styles.storePhoto}
+          resizeMode="cover"
+        />
+        <View style={styles.storeFeatureContent}>
+          <Text style={styles.storeFeatureEyebrow}>VISIT OUR CELLAR</Text>
+          <Text style={styles.storeFeatureTitle}>THE BOTTLE SHOP</Text>
+          <Text style={styles.storeFeatureAddress}>923 Shaker Road, Longmeadow, MA 01106</Text>
+          <Text style={styles.storeFeatureHours}>Mon–Sat: 9:00 AM – 9:00 PM · Sun: 10:00 AM – 6:00 PM</Text>
+
+          <View style={styles.storeBtnRow}>
+            <TouchableOpacity
+              style={styles.storePrimaryBtn}
+              onPress={() => Linking.openURL('tel:+14133842154')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="call" size={16} color={colors.textInverse} />
+              <Text style={styles.storePrimaryBtnText}>CALL (413) 384-2154</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.storeSecondaryBtn}
+              onPress={() => {
+                const q = encodeURIComponent('The Bottle Shop, 923 Shaker Road, Longmeadow, MA 01106');
+                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
+              }}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="navigate-outline" size={16} color={colors.gold} />
+              <Text style={styles.storeSecondaryBtnText}>GET DIRECTIONS</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </View>
+
+      {/* 10. REAL STORE BOTTOM FOOTER */}
+      <Footer
+        onNavigateToCollection={onNavigateToCollection}
+        onNavigateToAll={() => onNavigateToCollection('wine', 'All Wine')}
+        onNavigateToStory={() => onNavigateToCollection('wine', 'Wine')}
+      />
     </ScrollView>
   );
 };
@@ -472,5 +529,116 @@ const styles = StyleSheet.create({
   productCol: {
     width: GRID_ITEM_WIDTH,
     marginBottom: spacing.xs,
+  },
+  gatheringCard: {
+    marginTop: spacing.xl,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    position: 'relative',
+    height: 180,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  gatheringImage: {
+    width: '100%',
+    height: '100%',
+  },
+  gatheringOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(18, 14, 11, 0.65)',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  gatheringHeadline: {
+    fontSize: typography.fontSizes.base,
+    fontWeight: '900',
+    color: colors.goldLight,
+    letterSpacing: 1.5,
+    textAlign: 'center',
+  },
+  gatheringSub: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    lineHeight: 18,
+  },
+  storeFeatureCard: {
+    marginTop: spacing.xl,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  storePhoto: {
+    width: '100%',
+    height: 200,
+  },
+  storeFeatureContent: {
+    padding: spacing.md,
+  },
+  storeFeatureEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 2,
+  },
+  storeFeatureTitle: {
+    fontSize: typography.fontSizes.lg,
+    fontWeight: '900',
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+    marginTop: 2,
+  },
+  storeFeatureAddress: {
+    fontSize: typography.fontSizes.sm,
+    color: colors.textPrimary,
+    marginTop: 4,
+  },
+  storeFeatureHours: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.goldLight,
+    marginTop: 4,
+    fontWeight: '600',
+  },
+  storeBtnRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  storePrimaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.gold,
+    paddingVertical: 10,
+    borderRadius: borderRadius.sm,
+    gap: 6,
+  },
+  storePrimaryBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.textInverse,
+    letterSpacing: 1,
+  },
+  storeSecondaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    paddingVertical: 10,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.goldMuted,
+    gap: 6,
+  },
+  storeSecondaryBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1,
   },
 });

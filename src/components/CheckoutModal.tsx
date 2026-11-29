@@ -115,7 +115,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <View style={styles.sectionCard}>
                   <Text style={styles.sectionHeading}>DELIVERY ADDRESS</Text>
                   <Text style={styles.addressName}>The Bottle Shop Patron</Text>
-                  <Text style={styles.addressLine}>808 Bliss Road</Text>
+                  <Text style={styles.addressLine}>923 Shaker Road</Text>
                   <Text style={styles.addressLine}>Longmeadow, MA 01106</Text>
                 </View>
 

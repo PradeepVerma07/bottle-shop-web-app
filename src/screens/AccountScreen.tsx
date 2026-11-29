@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { BRAND_CONFIG } from '../config/brandConfig';
 import { useProviderState } from '../context/ProviderContext';
+import { Footer } from '../components/Footer';
 
 interface AccountScreenProps {
   onNavigateToOrderHistory: () => void;
@@ -150,6 +151,8 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
         <Text style={styles.footerLocation}>{BRAND_CONFIG.location}</Text>
         <Text style={styles.footerTradition}>Est. {BRAND_CONFIG.establishedYear}</Text>
       </View>
+
+      <Footer />
     </ScrollView>
   );
 };

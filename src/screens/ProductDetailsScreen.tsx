@@ -14,6 +14,7 @@ import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { Product, ProductVariant } from '../types/shopify';
 import { SizeSelectionModal } from '../components/SizeSelectionModal';
 import { TrustBadges } from '../components/TrustBadges';
+import { Footer } from '../components/Footer';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 
@@ -253,6 +254,9 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
             <Text style={styles.buyNowText}>BUY NOW</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Real Bottom Footer */}
+        <Footer />
       </ScrollView>
 
       {/* Bottle Size Selection Modal */}

@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { ProductCard } from '../components/ProductCard';
 import { FilterDrawer } from '../components/FilterDrawer';
+import { Footer } from '../components/Footer';
 import { Product, ViewMode, CatalogFilterState } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
 
@@ -194,6 +195,7 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
           columnWrapperStyle={viewMode === 'grid' ? styles.gridRow : undefined}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          ListFooterComponent={products.length > 0 ? () => <Footer /> : undefined}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

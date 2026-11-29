@@ -13,6 +13,7 @@ import { BottomTabBar, TabKey } from './BottomTabBar';
 import { colors } from '../theme/tokens';
 import { Product } from '../types/shopify';
 import { AgeGateModal } from '../components/AgeGateModal';
+import { NavigationDrawer } from '../components/NavigationDrawer';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 
@@ -25,6 +26,7 @@ export const RootNavigator: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isSearchActive, setIsSearchActive] = useState<boolean>(false);
   const [isOrderHistoryActive, setIsOrderHistoryActive] = useState<boolean>(false);
+  const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
 
   // Navigation handlers
   const handleNavigateToCollection = (handle: string, title?: string) => {
@@ -64,7 +66,7 @@ export const RootNavigator: React.FC = () => {
           onOpenSearch={handleOpenSearch}
           onOpenWishlist={handleOpenWishlist}
           onOpenCart={handleOpenCart}
-          onOpenMenu={() => {}}
+          onOpenMenu={() => setIsMenuOpen(true)}
         />
       )}
 
@@ -135,6 +137,27 @@ export const RootNavigator: React.FC = () => {
           }}
         />
       )}
+
+      {/* Slide-out Navigation Drawer Menu */}
+      <NavigationDrawer
+        visible={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        onNavigateToCollection={handleNavigateToCollection}
+        onNavigateToAccount={() => {
+          setSelectedProduct(null);
+          setIsSearchActive(false);
+          setIsOrderHistoryActive(false);
+          setActiveTab('account');
+        }}
+        onNavigateToWishlist={handleOpenWishlist}
+        onNavigateToCart={handleOpenCart}
+        onNavigateToAll={() => {
+          setActiveCollection({ handle: 'wine', title: 'ALL PRODUCTS' });
+          setSelectedProduct(null);
+          setIsSearchActive(false);
+          setActiveTab('shop');
+        }}
+      />
 
       {/* Legal 21+ Age Gate Modal */}
       <AgeGateModal />

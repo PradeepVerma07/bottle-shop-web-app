@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing } from '../theme/tokens';
 import { useWishlist } from '../context/WishlistContext';
@@ -64,16 +64,15 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </View>
 
-        {/* Center: Vintage Fluted Bottle Cap Seal */}
+        {/* Center: Real Bottle Shop Vintage Seal Logo */}
         <View style={styles.centerCol}>
-          <View style={styles.sealBadge}>
-            <View style={styles.sealInner}>
-              <Text style={styles.sealStars}>★ ★ ★</Text>
-              <Text style={styles.sealBrandTop}>THE</Text>
-              <Text style={styles.sealBrandMain}>BOTTLE</Text>
-              <Text style={styles.sealBrandBottom}>SHOP</Text>
-            </View>
-          </View>
+          <Image
+            source={{
+              uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Sep_28_2026_03_28_33_PM.png?v=1795090848&width=300',
+            }}
+            style={styles.realHeaderLogo}
+            resizeMode="contain"
+          />
           <Text style={styles.locationSubtitle}>Longmeadow, MA</Text>
         </View>
 
@@ -172,6 +171,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  realHeaderLogo: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
   },
   sealBadge: {
     width: 68,
