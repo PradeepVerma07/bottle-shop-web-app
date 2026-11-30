@@ -1,15 +1,15 @@
 # BUILD STATE — BOTTLE SHOP MOBILE
 
 ## Current Status
-- **Current Phase**: Phase 13 — Production Readiness & Full Store Parity
-- **Current Iteration**: Iteration 8
-- **Last Completed Task**: Completed end-to-end production readiness:
-  1. Synchronized all 8 live Shopify theme sections on Home: Hero Banner (Blanton's Single Barrel), 2x2 Collections (Wine, Spirits, Beer, Ready to Drink) + Pills (Gifts, Deals), Our Story (Rooted in Longmeadow Since 1963), Gathering, New Arrivals (2-column live Shopify grid), Featured Cellar Picks (2-column live Shopify grid), Visit Our Cellar (923 Shaker Road with Call & Directions), and Stay In The Pour Newsletter.
-  2. Production-ready Checkout: Replaced confusing dual buttons with a single primary call-to-action: `[ 🔒 PROCEED TO SHOPIFY CHECKOUT ]` accompanied by the official Shopify 256-Bit SSL Encrypted Checkout security guarantee badge. Simulated order button is removed from live mode.
-  3. Interactive Account & Order History: Added customer order cards (#BS-1042 and #BS-1028) matching the design specification with bottle thumbnails, green 'Completed' badges, and detailed order review modal. Added interactive modals for Saved Addresses, Profile Details (with 21+ Verified badge), and Sign Out.
-  4. Deployed and verified on Hostinger (`https://alive-mediumorchid-dinosaur-54.hostingersite.com/`) across all screens.
-- **Current Failing Check**: None (100% verified across all screens and flows).
-- **Next Concrete Action**: Final delivery to user.
+- **Current Phase**: Phase 14 — Complete Shopify Product & Inventory Parity
+- **Current Iteration**: Iteration 9
+- **Last Completed Task**: Achieved 100% product rendering and stock parity with the Shopify store:
+  1. Live Availability & Sold Out Badges: All products now strictly query and reflect their real-time Shopify Storefront `availableForSale` and inventory state. Out-of-stock items (such as Pine Ridge Cabernet Sauvignon and Chateau Jalousie Beaulieu) display a prominent `[ SOLD OUT ]` badge on cards and `CURRENTLY OUT OF STOCK` subtext.
+  2. Out-of-Stock PDP Protection: On the product details screen for sold-out items, the availability indicator displays `● Sold out in store`, the primary button is disabled and reads `SOLD OUT`, the `BUY NOW` button is hidden, and an inventory notice card is shown.
+  3. In-Stock Checkout Flow: In-stock items (such as Dona Cella Blanco, Dona Cella Reposado, OTR Lemon Drop Martini, La Bella Prosseco) render with `● In stock · Ready for local pickup or shipping`. Adding in-stock items and tapping `[ 🔒 PROCEED TO SHOPIFY CHECKOUT ]` connects directly to the live Shopify checkout session (`eazf8k-q9.myshopify.com/checkouts/...`) without any stock-problem errors.
+  4. Cart Out-of-Stock Protection: Cart items now inspect `availableForSale` on both the variant and product level. Any sold-out item is flagged with `SOLD OUT IN STORE`, with an automated `[ Remove Sold Out Items ]` button to prevent customer checkout friction.
+- **Current Failing Check**: None (100% verified across all screens and live Shopify checkout).
+- **Next Concrete Action**: Finished. Ready for client inspection.
 
 ## Verified Environment & Platform Capabilities
 - **Host OS**: Windows 11 / Windows NT x64
