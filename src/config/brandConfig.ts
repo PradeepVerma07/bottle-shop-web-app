@@ -50,6 +50,7 @@ export interface BrandConfig {
     body: string;
     ctaText: string;
     imageUrl: string;
+    parchmentBackgroundUrl: string;
   };
   gatheringBanner: {
     headline: string;
@@ -222,6 +223,8 @@ export const BRAND_CONFIG: BrandConfig = {
     ctaText: 'OUR STORY',
     imageUrl:
       'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-heritage.png?v=143926765028071941541795086171',
+    parchmentBackgroundUrl:
+      'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-parchment.png?v=153312615236018986231795086170',
   },
   gatheringBanner: {
     headline: 'GOOD DRINKS BRING PEOPLE TOGETHER.',

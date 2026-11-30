@@ -25,11 +25,6 @@ interface HomeScreenProps {
   onSelectProduct: (product: Product) => void;
 }
 
-const { width } = Dimensions.get('window');
-const GRID_GAP = 8;
-const GRID_COLS = 3;
-const GRID_CARD_WIDTH = (width - 32 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
-
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToCollection,
   onSelectProduct,
@@ -207,47 +202,64 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <Text style={styles.gridCardTitle} numberOfLines={2}>
                   {item.title}
                 </Text>
-                <Ionicons name="arrow-forward" size={12} color={colors.goldLight} />
+                <Ionicons name="arrow-forward" size={12} color="#F4EBD9" />
               </View>
             </TouchableOpacity>
           ))}
         </View>
       </View>
 
-      {/* 4. HERITAGE / OUR STORY SECTION (bs-heritage from live Shopify store theme) */}
+      {/* 4. HERITAGE / OUR STORY SECTION (bs-story split parchment layout matching Shopify 1:1) */}
       <View style={styles.heritageCard}>
-        <View style={styles.heritageParchmentHeader}>
+        <Image
+          source={{ uri: BRAND_CONFIG.heritageStory.parchmentBackgroundUrl }}
+          style={styles.heritageParchmentBg}
+          resizeMode="cover"
+        />
+        {/* Subtle Watermark Seal */}
+        <View style={styles.heritageSealBadge}>
+          <Text style={styles.heritageSealText}>GOOD DRINKS{'\n'}★{'\n'}GREAT PEOPLE</Text>
+        </View>
+
+        <View style={styles.heritageInner}>
+          {/* Eyebrow spanning top */}
           <Text style={styles.heritageEyebrow}>
             {BRAND_CONFIG.heritageStory.eyebrow}
           </Text>
-          <Text style={styles.heritageHeadline}>
-            {BRAND_CONFIG.heritageStory.headline}
-          </Text>
-          <Text style={styles.heritageBody}>
-            {BRAND_CONFIG.heritageStory.body}
-          </Text>
 
-          <TouchableOpacity
-            style={styles.storyBtn}
-            onPress={() => onNavigateToCollection('all', 'All Products')}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.storyBtnText}>{BRAND_CONFIG.heritageStory.ctaText}</Text>
-            <Ionicons name="arrow-forward" size={14} color={colors.gold} />
-          </TouchableOpacity>
-        </View>
+          {/* 2-Column Side-by-Side Split: 42% text / 58% vintage photo */}
+          <View style={styles.heritageSplitRow}>
+            {/* Left Column: Heading, Body, Outline Button */}
+            <View style={styles.heritageLeftCol}>
+              <Text style={styles.heritageHeadline}>
+                ROOTED IN{'\n'}LONGMEADOW{'\n'}SINCE 1963.
+              </Text>
+              <Text style={styles.heritageBody}>
+                {BRAND_CONFIG.heritageStory.body}
+              </Text>
+              <TouchableOpacity
+                style={styles.storyBtn}
+                onPress={() => onNavigateToCollection('all', 'All Products')}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.storyBtnText}>{BRAND_CONFIG.heritageStory.ctaText}</Text>
+                <Ionicons name="arrow-forward" size={11} color="#15120E" />
+              </TouchableOpacity>
+            </View>
 
-        {/* Vintage Storefront Polaroid Photo */}
-        <View style={styles.polaroidContainer}>
-          <View style={styles.polaroidFrame}>
-            <Image
-              source={{ uri: BRAND_CONFIG.heritageStory.imageUrl }}
-              style={styles.polaroidImage}
-              resizeMode="cover"
-            />
-            <Text style={styles.polaroidCaption}>
-              {BRAND_CONFIG.heritageStory.caption}
-            </Text>
+            {/* Right Column: Polaroid framed photo with italic caption */}
+            <View style={styles.heritageRightCol}>
+              <View style={styles.polaroidFrame}>
+                <Image
+                  source={{ uri: BRAND_CONFIG.heritageStory.imageUrl }}
+                  style={styles.polaroidImage}
+                  resizeMode="cover"
+                />
+                <Text style={styles.polaroidCaption}>
+                  {BRAND_CONFIG.heritageStory.caption}
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
       </View>
@@ -701,11 +713,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // 2. 3x2 Collection Grid Section (Full-width band matching Shopify)
+  // 2. 3x2 Collection Grid Section (Full-width band matching Shopify 1:1)
   collectionSection: {
     width: '100%',
-    paddingHorizontal: 16,
-    paddingVertical: spacing.lg,
+    paddingHorizontal: 12,
+    paddingTop: 14,
+    paddingBottom: 20,
     backgroundColor: '#15120E',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(189, 162, 118, 0.22)',
@@ -713,18 +726,22 @@ const styles = StyleSheet.create({
   collectionGrid3x2: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: GRID_GAP,
+    gap: 7,
     justifyContent: 'space-between',
+    width: '100%',
   },
   gridCard3x2: {
-    width: GRID_CARD_WIDTH,
-    height: 98,
-    borderRadius: borderRadius.sm,
+    width: '31.5%',
+    height: 90,
+    minHeight: 90,
+    borderRadius: 8,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: 'rgba(216, 177, 104, 0.25)',
+    borderColor: '#d6ad74b0',
     backgroundColor: '#1E1813',
+    padding: 7,
+    justifyContent: 'flex-end',
   },
   gridCardImage: {
     width: '100%',
@@ -733,108 +750,152 @@ const styles = StyleSheet.create({
   },
   gridCardOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 11, 8, 0.52)',
+    backgroundColor: 'rgba(10, 9, 8, 0.45)',
   },
   gridCardContent: {
-    ...StyleSheet.absoluteFillObject,
-    padding: 6,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
+    width: '100%',
+    gap: 4,
+    zIndex: 2,
   },
   gridCardTitle: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: 1,
+    fontSize: 13,
+    fontWeight: '400',
+    color: '#F4EBD9',
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
+    lineHeight: 14,
+    flex: 1,
     textShadowColor: 'rgba(0,0,0,0.9)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
 
-  // 3. Heritage Story Card (Full bleed matching Shopify)
+  // 3. Heritage Story Card (Warm parchment 2-column split matching Shopify 1:1)
   heritageCard: {
     width: '100%',
-    backgroundColor: '#1C1611',
-    borderRadius: 0,
-    borderWidth: 0,
+    position: 'relative',
+    backgroundColor: '#EADFC9',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(189, 162, 118, 0.22)',
     overflow: 'hidden',
+    paddingVertical: 18,
+    paddingHorizontal: 12,
   },
-  heritageParchmentHeader: {
-    padding: spacing.lg,
+  heritageParchmentBg: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
+  heritageSealBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 12,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 1.5,
+    borderColor: 'rgba(214, 173, 116, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '-16deg' }],
+    zIndex: 1,
+  },
+  heritageSealText: {
+    fontSize: 5.5,
+    fontWeight: '700',
+    color: '#8A6D3B',
+    textAlign: 'center',
+    letterSpacing: 0.5,
+  },
+  heritageInner: {
+    zIndex: 2,
+    width: '100%',
   },
   heritageEyebrow: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 2,
-    marginBottom: 4,
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#6B5A45',
+    letterSpacing: 1,
     textTransform: 'uppercase',
+    marginBottom: 8,
+  },
+  heritageSplitRow: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    width: '100%',
+  },
+  heritageLeftCol: {
+    width: '42%',
   },
   heritageHeadline: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: 1.5,
-    lineHeight: 24,
-    marginBottom: spacing.sm,
+    fontSize: 19,
+    fontWeight: '400',
+    color: '#15120E',
+    letterSpacing: 0.5,
+    lineHeight: 20,
+    textTransform: 'uppercase',
+    marginBottom: 6,
   },
   heritageBody: {
-    fontSize: 13,
-    color: '#D8C9BB',
-    lineHeight: 20,
-    marginBottom: spacing.md,
+    fontSize: 9.5,
+    color: '#2B2118',
+    lineHeight: 13.5,
+    marginBottom: 10,
   },
   storyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
     alignSelf: 'flex-start',
+    gap: 4,
     borderWidth: 1,
-    borderColor: colors.gold,
-    borderRadius: borderRadius.sm,
-    paddingVertical: 8,
-    paddingHorizontal: spacing.md,
+    borderColor: '#15120E',
+    borderRadius: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
   },
   storyBtnText: {
-    fontSize: 11,
+    fontSize: 9,
     fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 1,
+    color: '#15120E',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
-  polaroidContainer: {
-    padding: spacing.md,
+  heritageRightCol: {
+    width: '58%',
     alignItems: 'center',
-    backgroundColor: '#16110D',
+    justifyContent: 'center',
   },
   polaroidFrame: {
-    backgroundColor: '#F3EAD9',
-    padding: 8,
-    paddingBottom: 14,
-    borderRadius: 4,
-    shadowColor: '#000',
+    backgroundColor: '#F5EAD5',
+    padding: 5,
+    paddingBottom: 8,
+    borderRadius: 3,
+    transform: [{ rotate: '-1deg' }],
+    width: '100%',
+    shadowColor: '#4E3615',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.2,
     shadowRadius: 6,
-    elevation: 5,
-    width: '92%',
-    transform: [{ rotate: '-1.5deg' }],
+    elevation: 3,
   },
   polaroidImage: {
     width: '100%',
-    height: 180,
+    height: 110,
     borderRadius: 2,
   },
   polaroidCaption: {
-    fontSize: 12,
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
     fontStyle: 'italic',
-    color: '#4A3728',
-    textAlign: 'center',
-    marginTop: 8,
-    fontWeight: '600',
+    fontSize: 9.5,
+    color: '#5A4632',
+    textAlign: 'right',
+    marginTop: 5,
   },
 
   // 4. Gathering Card (Full bleed matching Shopify)
