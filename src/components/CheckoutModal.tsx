@@ -160,7 +160,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <Text style={styles.costVal}>${estimatedTax}</Text>
                   </View>
                   <View style={styles.costRow}>
-                    <Text style={styles.costLabel}>Standard Shipping</Text>
+                    <Text style={styles.costLabel}>Standard Delivery / Pickup</Text>
                     <Text style={styles.costVal}>
                       {shippingCost === '0.00' ? 'FREE' : `$${shippingCost}`}
                     </Text>
@@ -171,40 +171,51 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </View>
                 </View>
 
-                {/* Live Shopify Checkout Link */}
-                <TouchableOpacity
-                  style={styles.liveCheckoutBtn}
-                  onPress={handleOpenLiveShopifyCheckout}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="open-outline" size={18} color="#241708" />
-                  <Text style={styles.liveCheckoutBtnText}>
-                    GO TO LIVE SHOPIFY CHECKOUT
-                  </Text>
-                </TouchableOpacity>
-
-                {/* Notice */}
+                {/* Shopify Security Guarantee Badge */}
                 <View style={styles.disclaimerBox}>
-                  <Ionicons name="shield-checkmark-outline" size={16} color={colors.gold} />
-                  <Text style={styles.disclaimerText}>
-                    Connected to Shopify Storefront API on eazf8k-q9.myshopify.com.
-                  </Text>
+                  <Ionicons name="shield-checkmark" size={18} color={colors.gold} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.disclaimerTitle}>
+                      Shopify 256-Bit SSL Encrypted Checkout
+                    </Text>
+                    <Text style={styles.disclaimerText}>
+                      Payment details, applicable taxes, shipping, and age verification are securely processed by Shopify on eazf8k-q9.myshopify.com.
+                    </Text>
+                  </View>
                 </View>
               </ScrollView>
 
-              {/* Action Button: In-App Simulated Order */}
+              {/* Primary Action Button: Production Shopify Checkout */}
               <TouchableOpacity
                 style={styles.payBtn}
-                onPress={handlePlaceSimulatedOrder}
+                onPress={handleOpenLiveShopifyCheckout}
                 disabled={isProcessing}
                 activeOpacity={0.85}
               >
                 {isProcessing ? (
-                  <ActivityIndicator color={colors.textInverse} />
+                  <ActivityIndicator color={colors.textInverse} size="small" />
                 ) : (
-                  <Text style={styles.payBtnText}>SIMULATE IN-APP ORDER</Text>
+                  <View style={styles.payBtnContent}>
+                    <Ionicons name="lock-closed" size={18} color={colors.textInverse} />
+                    <Text style={styles.payBtnText}>
+                      PROCEED TO SHOPIFY CHECKOUT
+                    </Text>
+                  </View>
                 )}
               </TouchableOpacity>
+
+              {/* Developer Demo simulation only visible if explicitly in Demo mode */}
+              {isDemo && (
+                <TouchableOpacity
+                  style={styles.demoSimulateBtn}
+                  onPress={handlePlaceSimulatedOrder}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.demoSimulateText}>
+                    • Developer Testing: Simulate Demo Order •
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -243,6 +254,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   modalTitle: {
+    fontFamily: typography.fontFamilyDisplay,
     fontSize: typography.fontSizes.lg,
     fontWeight: '900',
     color: colors.textPrimary,
@@ -356,18 +368,25 @@ const styles = StyleSheet.create({
   },
   disclaimerBox: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing.sm,
     backgroundColor: 'rgba(197, 155, 81, 0.08)',
     borderRadius: borderRadius.sm,
-    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: 'rgba(197, 155, 81, 0.2)',
+    padding: spacing.md,
     marginBottom: spacing.md,
   },
+  disclaimerTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.goldLight,
+    marginBottom: 2,
+  },
   disclaimerText: {
-    flex: 1,
     fontSize: 11,
     color: colors.textSecondary,
-    lineHeight: 15,
+    lineHeight: 16,
   },
   payBtn: {
     backgroundColor: colors.gold,
@@ -375,13 +394,33 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 5,
+    elevation: 4,
+  },
+  payBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   payBtnText: {
-    fontSize: typography.fontSizes.base,
+    fontSize: typography.fontSizes.sm,
     fontWeight: '900',
     color: colors.textInverse,
-    letterSpacing: 1,
+    letterSpacing: 1.2,
+  },
+  demoSimulateBtn: {
+    alignItems: 'center',
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  demoSimulateText: {
+    fontSize: 11,
+    color: colors.textMuted,
+    textDecorationLine: 'underline',
   },
 
   // Success view

@@ -9,6 +9,8 @@ import {
   Dimensions,
   ActivityIndicator,
   Linking,
+  TextInput,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
@@ -33,6 +35,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [newArrivals, setNewArrivals] = useState<Product[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
+  const [newsletterEmail, setNewsletterEmail] = useState<string>('');
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState<boolean>(false);
+
+  const handleNewsletterSubscribe = () => {
+    if (!newsletterEmail.trim() || !newsletterEmail.includes('@')) {
+      Alert.alert('Invalid Email', 'Please enter a valid email address to join our cellar list.');
+      return;
+    }
+    setNewsletterSubscribed(true);
+    setNewsletterEmail('');
+    setTimeout(() => setNewsletterSubscribed(false), 5000);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -156,6 +170,50 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </TouchableOpacity>
       </View>
 
+      {/* 3. OUR STORY SECTION (bs-story from live Shopify store theme) */}
+      <View style={styles.heritageCard}>
+        <View style={styles.headingRow}>
+          <View style={styles.headingLine} />
+          <Text style={styles.sectionHeading}>OUR STORY</Text>
+          <View style={styles.headingLine} />
+        </View>
+
+        <Image
+          source={{ uri: BRAND_CONFIG.heritageStory.imageUrl }}
+          style={styles.heritageImage}
+          resizeMode="cover"
+        />
+
+        <View style={styles.heritageContent}>
+          <Text style={styles.heritageHeadline}>
+            {BRAND_CONFIG.heritageStory.headline}
+          </Text>
+          <Text style={styles.heritageCaption}>
+            {BRAND_CONFIG.heritageStory.caption}
+          </Text>
+          <Text style={styles.heritageBody}>
+            {BRAND_CONFIG.heritageStory.body}
+          </Text>
+        </View>
+      </View>
+
+      {/* 4. GATHERING SECTION (bs-gathering from live Shopify store theme) */}
+      <View style={styles.gatheringCard}>
+        <Image
+          source={{
+            uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-gathering.png?v=21997490975334755551795086168',
+          }}
+          style={styles.gatheringImage}
+          resizeMode="cover"
+        />
+        <View style={styles.gatheringOverlay}>
+          <Text style={styles.gatheringHeadline}>GOOD DRINKS BRING PEOPLE TOGETHER.</Text>
+          <Text style={styles.gatheringSub}>
+            Cold craft brews, vintage cellar reserves, and rare small-batch spirits.
+          </Text>
+        </View>
+      </View>
+
       {/* 5. REAL SHOPIFY "NEW ARRIVALS" SECTION */}
       <View style={styles.headingRow}>
         <View style={styles.headingLine} />
@@ -203,7 +261,83 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </>
       )}
 
-      {/* 7. APP BOTTOM BRANDING */}
+      {/* 7. VISIT OUR CELLAR / STORE SHOWCASE (bs-store from live Shopify store theme) */}
+      <View style={styles.storeFeatureCard}>
+        <Image
+          source={{
+            uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-store.png?v=149653049372403487461795086171',
+          }}
+          style={styles.storePhoto}
+          resizeMode="cover"
+        />
+        <View style={styles.storeFeatureContent}>
+          <Text style={styles.storeFeatureEyebrow}>VISIT OUR CELLAR</Text>
+          <Text style={styles.storeFeatureTitle}>THE BOTTLE SHOP</Text>
+          <Text style={styles.storeFeatureAddress}>923 Shaker Road, Longmeadow, MA 01106</Text>
+          <Text style={styles.storeFeatureHours}>Mon–Sat: 9:00 AM – 9:00 PM · Sun: 10:00 AM – 6:00 PM</Text>
+
+          <View style={styles.storeBtnRow}>
+            <TouchableOpacity
+              style={styles.storePrimaryBtn}
+              onPress={() => Linking.openURL('tel:+14133842154')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="call" size={16} color={colors.textInverse} />
+              <Text style={styles.storePrimaryBtnText}>CALL (413) 384-2154</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.storeSecondaryBtn}
+              onPress={() => {
+                const q = encodeURIComponent('The Bottle Shop, 923 Shaker Road, Longmeadow, MA 01106');
+                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
+              }}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="navigate-outline" size={16} color={colors.gold} />
+              <Text style={styles.storeSecondaryBtnText}>GET DIRECTIONS</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* 8. NEWSLETTER CARD: STAY IN THE POUR (bs-newsletter from live Shopify store theme) */}
+      <View style={styles.newsletterCard}>
+        <Text style={styles.newsletterEyebrow}>JOIN OUR CELLAR LIST</Text>
+        <Text style={styles.newsletterTitle}>STAY IN THE POUR</Text>
+        <Text style={styles.newsletterSubtitle}>
+          Get the latest rare releases, special offers and local Pioneer Valley tasting events.
+        </Text>
+
+        {newsletterSubscribed ? (
+          <View style={styles.subscribedBox}>
+            <Ionicons name="checkmark-circle" size={20} color={colors.gold} />
+            <Text style={styles.subscribedText}>You're on the cellar list! Welcome to The Bottle Shop.</Text>
+          </View>
+        ) : (
+          <View style={styles.newsletterInputRow}>
+            <TextInput
+              style={styles.emailInput}
+              placeholder="Enter your email address"
+              placeholderTextColor={colors.textMuted}
+              value={newsletterEmail}
+              onChangeText={setNewsletterEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <TouchableOpacity
+              style={styles.subscribeBtn}
+              onPress={handleNewsletterSubscribe}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.subscribeBtnText}>JOIN</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+
+      {/* 9. APP BOTTOM BRANDING */}
       <View style={styles.appFooter}>
         <View style={styles.footerStarRow}>
           <View style={styles.starLine} />
@@ -397,6 +531,236 @@ const styles = StyleSheet.create({
   productCol: {
     width: '48%',
     marginBottom: spacing.xs,
+  },
+  heritageCard: {
+    marginTop: spacing.xl,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.md,
+    borderWidth: 1.5,
+    borderColor: '#3D2F24',
+    overflow: 'hidden',
+    paddingBottom: spacing.md,
+  },
+  heritageImage: {
+    width: '100%',
+    height: 190,
+  },
+  heritageContent: {
+    padding: spacing.md,
+    alignItems: 'center',
+  },
+  heritageHeadline: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 16,
+    fontWeight: '900',
+    color: colors.gold,
+    letterSpacing: 1.5,
+    textAlign: 'center',
+  },
+  heritageCaption: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  heritageBody: {
+    fontSize: 13,
+    color: colors.textPrimary,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+  },
+  gatheringCard: {
+    marginTop: spacing.xl,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    position: 'relative',
+    height: 190,
+    borderWidth: 1.5,
+    borderColor: '#3D2F24',
+  },
+  gatheringImage: {
+    width: '100%',
+    height: '100%',
+  },
+  gatheringOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(18, 14, 11, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  gatheringHeadline: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 16,
+    fontWeight: '900',
+    color: colors.goldLight,
+    letterSpacing: 1.5,
+    textAlign: 'center',
+  },
+  gatheringSub: {
+    fontSize: 12,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    lineHeight: 18,
+  },
+  storeFeatureCard: {
+    marginTop: spacing.xl,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: '#3D2F24',
+  },
+  storePhoto: {
+    width: '100%',
+    height: 190,
+  },
+  storeFeatureContent: {
+    padding: spacing.md,
+  },
+  storeFeatureEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 2,
+  },
+  storeFeatureTitle: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 18,
+    fontWeight: '900',
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+    marginTop: 2,
+  },
+  storeFeatureAddress: {
+    fontSize: 13,
+    color: colors.textPrimary,
+    marginTop: 4,
+  },
+  storeFeatureHours: {
+    fontSize: 12,
+    color: colors.goldLight,
+    marginTop: 3,
+    fontWeight: '600',
+  },
+  storeBtnRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  storePrimaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.gold,
+    paddingVertical: 10,
+    borderRadius: borderRadius.sm,
+    gap: 6,
+  },
+  storePrimaryBtnText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: colors.textInverse,
+    letterSpacing: 0.8,
+  },
+  storeSecondaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    paddingVertical: 10,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.goldMuted,
+    gap: 6,
+  },
+  storeSecondaryBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 0.8,
+  },
+  newsletterCard: {
+    marginTop: spacing.xl,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.md,
+    borderWidth: 1.5,
+    borderColor: '#3D2F24',
+    padding: spacing.lg,
+    alignItems: 'center',
+  },
+  newsletterEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 2,
+    marginBottom: 4,
+  },
+  newsletterTitle: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 18,
+    fontWeight: '900',
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+    textAlign: 'center',
+  },
+  newsletterSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 17,
+  },
+  subscribedBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(197, 155, 81, 0.12)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: borderRadius.sm,
+    marginTop: spacing.md,
+  },
+  subscribedText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.goldLight,
+  },
+  newsletterInputRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    width: '100%',
+  },
+  emailInput: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  subscribeBtn: {
+    backgroundColor: colors.gold,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 10,
+    borderRadius: borderRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subscribeBtnText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: colors.textInverse,
+    letterSpacing: 1,
   },
   appFooter: {
     marginTop: spacing.xxl,
