@@ -6,11 +6,14 @@ import {
   TouchableOpacity,
   ScrollView,
   Modal,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { BRAND_CONFIG } from '../config/brandConfig';
 import { useProviderState } from '../context/ProviderContext';
+import { useAuth } from '../context/AuthContext';
 
 interface AccountScreenProps {
   onNavigateToOrderHistory: () => void;
@@ -22,13 +25,65 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   onNavigateToOrderHistory,
 }) => {
   const { isDemo, toggleDemoMode } = useProviderState();
+  const { user, isAuthenticated, isLoading, signIn, signOut } = useAuth();
+
   const [addressesModalVisible, setAddressesModalVisible] = useState(false);
   const [profileModalVisible, setProfileModalVisible] = useState(false);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
 
-  const handleSignOut = () => {
+  // Sign-in form state
+  const [inputEmail, setInputEmail] = useState('');
+  const [inputPassword, setInputPassword] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState<string | null>(null);
+
+  const handleSignOutPress = () => {
     setSignOutModalVisible(true);
   };
+
+  const handleConfirmSignOut = async () => {
+    setSignOutModalVisible(false);
+    await signOut();
+  };
+
+  const handleFormSignIn = async () => {
+    if (!inputEmail.trim()) {
+      setSignInError('Please enter your email address.');
+      return;
+    }
+    setSignInError(null);
+    setIsSigningIn(true);
+    try {
+      await signIn(inputEmail);
+      setInputEmail('');
+      setInputPassword('');
+    } catch (err) {
+      setSignInError('Sign in failed. Please try again.');
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleQuickSignIn = async () => {
+    setSignInError(null);
+    setIsSigningIn(true);
+    try {
+      await signIn('patron@bottleshop.example.com', 'Bottle Shop Patron');
+    } catch (err) {
+      setSignInError('Sign in failed. Please try again.');
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const initials = user?.displayName
+    ? user.displayName
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2)
+    : 'BS';
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -38,73 +93,175 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
         <Text style={styles.headerStar}>★</Text>
       </View>
 
-      {/* Account Overview Card (Parchment background with gold avatar) */}
-      <View style={styles.overviewCard}>
-        <View style={styles.avatarCircle}>
-          <Text style={styles.avatarInitials}>BS</Text>
+      {isAuthenticated && user ? (
+        /* ================= AUTHENTICATED ACCOUNT VIEW ================= */
+        <>
+          {/* Account Overview Card (Parchment background with gold avatar) */}
+          <View style={styles.overviewCard}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarInitials}>{initials}</Text>
+            </View>
+
+            <View style={styles.overviewInfo}>
+              <Text style={styles.overviewTitle}>
+                {user.displayName || 'Account overview'}
+              </Text>
+              <Text style={styles.memberStatus}>Patron Member · Since 2024</Text>
+              <Text style={styles.memberEmail}>{user.email}</Text>
+            </View>
+          </View>
+
+          {/* Account Navigation Links */}
+          <View style={styles.menuContainer}>
+            {/* 1. Order History */}
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={onNavigateToOrderHistory}
+              activeOpacity={0.8}
+            >
+              <View style={styles.menuLeft}>
+                <Ionicons name="time-outline" size={22} color={colors.textSecondary} />
+                <Text style={styles.menuLabel}>Order history</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+
+            {/* 2. Saved Addresses */}
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => setAddressesModalVisible(true)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.menuLeft}>
+                <Ionicons name="location-outline" size={22} color={colors.textSecondary} />
+                <Text style={styles.menuLabel}>Saved addresses</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+
+            {/* 3. Profile Details */}
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => setProfileModalVisible(true)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.menuLeft}>
+                <Ionicons name="person-outline" size={22} color={colors.textSecondary} />
+                <Text style={styles.menuLabel}>Profile details</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+
+            {/* 4. Sign Out */}
+            <TouchableOpacity
+              style={[styles.menuItem, styles.signOutItem]}
+              onPress={handleSignOutPress}
+              activeOpacity={0.8}
+            >
+              <View style={styles.menuLeft}>
+                <Ionicons name="exit-outline" size={22} color="#E53E3E" />
+                <Text style={[styles.menuLabel, { color: '#E53E3E' }]}>Sign out</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+          </View>
+        </>
+      ) : (
+        /* ================= SIGNED-OUT VIEW ================= */
+        <View style={styles.authContainer}>
+          <View style={styles.authHeaderBox}>
+            <View style={styles.authIconRing}>
+              <Ionicons name="person-outline" size={32} color={colors.gold} />
+            </View>
+            <Text style={styles.authTitle}>SIGN IN TO YOUR ACCOUNT</Text>
+            <Text style={styles.authSubtitle}>
+              Access your saved orders, cellar allocations, and delivery addresses with The Bottle Shop.
+            </Text>
+          </View>
+
+          {signInError && (
+            <View style={styles.errorBanner}>
+              <Ionicons name="alert-circle" size={16} color="#E53E3E" />
+              <Text style={styles.errorText}>{signInError}</Text>
+            </View>
+          )}
+
+          {/* Sign In Inputs */}
+          <View style={styles.formBox}>
+            <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
+            <View style={styles.inputWrapper}>
+              <Ionicons name="mail-outline" size={18} color={colors.textMuted} style={styles.inputIcon} />
+              <TextInput
+                style={styles.textInput}
+                placeholder="patron@bottleshop.example.com"
+                placeholderTextColor={colors.textMuted}
+                value={inputEmail}
+                onChangeText={setInputEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+            </View>
+
+            <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>PASSWORD</Text>
+            <View style={styles.inputWrapper}>
+              <Ionicons name="lock-closed-outline" size={18} color={colors.textMuted} style={styles.inputIcon} />
+              <TextInput
+                style={styles.textInput}
+                placeholder="••••••••"
+                placeholderTextColor={colors.textMuted}
+                value={inputPassword}
+                onChangeText={setInputPassword}
+                secureTextEntry
+              />
+            </View>
+
+            {/* Primary Sign In Button */}
+            <TouchableOpacity
+              style={styles.signInBtn}
+              onPress={handleFormSignIn}
+              disabled={isSigningIn}
+              activeOpacity={0.85}
+            >
+              {isSigningIn ? (
+                <ActivityIndicator color={colors.textInverse} size="small" />
+              ) : (
+                <View style={styles.btnRow}>
+                  <Text style={styles.signInBtnText}>SIGN IN</Text>
+                  <Ionicons name="arrow-forward" size={16} color={colors.textInverse} />
+                </View>
+              )}
+            </TouchableOpacity>
+
+            {/* Quick Demo Sign In Button */}
+            <TouchableOpacity
+              style={styles.quickSignInBtn}
+              onPress={handleQuickSignIn}
+              disabled={isSigningIn}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="flash" size={16} color={colors.gold} />
+              <Text style={styles.quickSignInText}>ONE-TAP SIGN IN AS PATRON</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Member Benefits */}
+          <View style={styles.benefitsCard}>
+            <Text style={styles.benefitsTitle}>PATRON MEMBERSHIP PERKS</Text>
+            <View style={styles.benefitRow}>
+              <Ionicons name="wine" size={18} color={colors.gold} />
+              <Text style={styles.benefitDesc}>Early access to rare single-barrel whiskey & vintage cellar allocations.</Text>
+            </View>
+            <View style={styles.benefitRow}>
+              <Ionicons name="receipt-outline" size={18} color={colors.gold} />
+              <Text style={styles.benefitDesc}>Complete order history and instant receipt lookups.</Text>
+            </View>
+            <View style={styles.benefitRow}>
+              <Ionicons name="car-outline" size={18} color={colors.gold} />
+              <Text style={styles.benefitDesc}>Faster checkout with saved shipping and Longmeadow curbside pickup.</Text>
+            </View>
+          </View>
         </View>
-
-        <View style={styles.overviewInfo}>
-          <Text style={styles.overviewTitle}>Account overview</Text>
-          <Text style={styles.memberStatus}>Patron Member · Since 2024</Text>
-          <Text style={styles.memberEmail}>patron@bottleshop.example.com</Text>
-        </View>
-      </View>
-
-      {/* Account Navigation Links */}
-      <View style={styles.menuContainer}>
-        {/* 1. Order History */}
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={onNavigateToOrderHistory}
-          activeOpacity={0.8}
-        >
-          <View style={styles.menuLeft}>
-            <Ionicons name="time-outline" size={22} color={colors.textSecondary} />
-            <Text style={styles.menuLabel}>Order history</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-        </TouchableOpacity>
-
-        {/* 2. Saved Addresses */}
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={() => setAddressesModalVisible(true)}
-          activeOpacity={0.8}
-        >
-          <View style={styles.menuLeft}>
-            <Ionicons name="location-outline" size={22} color={colors.textSecondary} />
-            <Text style={styles.menuLabel}>Saved addresses</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-        </TouchableOpacity>
-
-        {/* 3. Profile Details */}
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={() => setProfileModalVisible(true)}
-          activeOpacity={0.8}
-        >
-          <View style={styles.menuLeft}>
-            <Ionicons name="person-outline" size={22} color={colors.textSecondary} />
-            <Text style={styles.menuLabel}>Profile details</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-        </TouchableOpacity>
-
-        {/* 4. Sign Out */}
-        <TouchableOpacity
-          style={[styles.menuItem, styles.signOutItem]}
-          onPress={handleSignOut}
-          activeOpacity={0.8}
-        >
-          <View style={styles.menuLeft}>
-            <Ionicons name="exit-outline" size={22} color={colors.textSecondary} />
-            <Text style={styles.menuLabel}>Sign out</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
+      )}
 
       {/* Provider Toggle Option in Account */}
       <View style={styles.settingsSection}>
@@ -166,10 +323,10 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                   <Text style={styles.defaultBadgeText}>DEFAULT</Text>
                 </View>
               </View>
-              <Text style={styles.addressName}>Bottle Shop Patron</Text>
+              <Text style={styles.addressName}>{user?.displayName || 'Bottle Shop Patron'}</Text>
               <Text style={styles.addressLine}>923 Shaker Road</Text>
               <Text style={styles.addressLine}>Longmeadow, MA 01106</Text>
-              <Text style={styles.addressPhone}>Phone: (413) 384-2154</Text>
+              <Text style={styles.addressPhone}>Phone: {user?.phone || '(413) 555-0123'}</Text>
             </View>
 
             <TouchableOpacity
@@ -200,15 +357,15 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
 
             <View style={styles.profileRow}>
               <Text style={styles.profileField}>Name</Text>
-              <Text style={styles.profileValue}>Bottle Shop Patron</Text>
+              <Text style={styles.profileValue}>{user?.displayName || 'Bottle Shop Patron'}</Text>
             </View>
             <View style={styles.profileRow}>
               <Text style={styles.profileField}>Email</Text>
-              <Text style={styles.profileValue}>patron@bottleshop.example.com</Text>
+              <Text style={styles.profileValue}>{user?.email || 'patron@bottleshop.example.com'}</Text>
             </View>
             <View style={styles.profileRow}>
               <Text style={styles.profileField}>Phone</Text>
-              <Text style={styles.profileValue}>(413) 384-2154</Text>
+              <Text style={styles.profileValue}>{user?.phone || '(413) 555-0123'}</Text>
             </View>
             <View style={styles.profileRow}>
               <Text style={styles.profileField}>Membership</Text>
@@ -261,7 +418,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.signOutConfirmBtn}
-                onPress={() => setSignOutModalVisible(false)}
+                onPress={handleConfirmSignOut}
               >
                 <Text style={styles.signOutConfirmText}>SIGN OUT</Text>
               </TouchableOpacity>
@@ -279,86 +436,89 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    paddingBottom: spacing.xxl,
+    paddingBottom: 40,
   },
   header: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    gap: spacing.xs,
   },
   headerTitle: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: 26,
-    fontWeight: '900',
+    fontSize: 24,
     color: colors.textPrimary,
     letterSpacing: 2,
   },
   headerStar: {
-    fontSize: 12,
     color: colors.gold,
-    marginTop: 2,
+    fontSize: 14,
   },
+
+  // Overview Card (Parchment look)
   overviewCard: {
-    margin: spacing.md,
-    backgroundColor: colors.parchment,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.parchmentBorder,
-    padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: colors.parchment,
+    marginHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.parchmentBorder,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,
+    marginBottom: spacing.md,
   },
   avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: colors.gold,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#3E342B',
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: spacing.md,
     borderWidth: 2,
-    borderColor: '#73521E',
+    borderColor: colors.gold,
   },
   avatarInitials: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: colors.textInverse,
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 20,
+    color: colors.gold,
     letterSpacing: 1,
   },
   overviewInfo: {
-    marginLeft: spacing.md,
     flex: 1,
   },
   overviewTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: colors.parchmentText,
+    marginBottom: 2,
   },
   memberStatus: {
     fontSize: 12,
+    color: '#655749',
     fontWeight: '600',
-    color: colors.goldDark,
-    marginTop: 2,
+    marginBottom: 2,
   },
   memberEmail: {
-    fontSize: 11,
-    color: '#6E5D4F',
-    marginTop: 1,
+    fontSize: 12,
+    color: '#7F7061',
   },
+
+  // Menu List
   menuContainer: {
+    backgroundColor: colors.surface,
     marginHorizontal: spacing.md,
-    backgroundColor: colors.surfaceElevated,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
+    marginBottom: spacing.lg,
   },
   menuItem: {
     flexDirection: 'row',
@@ -382,77 +542,248 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textPrimary,
   },
-  settingsSection: {
-    margin: spacing.md,
-    backgroundColor: colors.surfaceElevated,
+
+  // Auth / Signed Out View
+  authContainer: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  authHeaderBox: {
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.md,
+    marginBottom: spacing.md,
   },
-  settingsHeading: {
+  authIconRing: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(197, 155, 81, 0.1)',
+    borderWidth: 1.5,
+    borderColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  authTitle: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 20,
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  authSubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 320,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(229, 62, 62, 0.15)',
+    borderWidth: 1,
+    borderColor: '#E53E3E',
+    padding: spacing.sm,
+    borderRadius: borderRadius.sm,
+    marginBottom: spacing.md,
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#FC8181',
+    fontWeight: '600',
+  },
+  formBox: {
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.md,
+  },
+  inputLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: colors.gold,
     letterSpacing: 1,
+    marginBottom: 6,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.sm,
+    minHeight: 46,
+  },
+  inputIcon: {
+    marginRight: 8,
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.textPrimary,
+    height: '100%',
+  },
+  signInBtn: {
+    backgroundColor: colors.gold,
+    paddingVertical: 14,
+    borderRadius: borderRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  btnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  signInBtnText: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 15,
+    fontWeight: '900',
+    color: colors.textInverse,
+    letterSpacing: 1.5,
+  },
+  quickSignInBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(197, 155, 81, 0.08)',
+    marginTop: spacing.sm,
+  },
+  quickSignInText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1,
+  },
+  benefitsCard: {
+    backgroundColor: 'rgba(234, 223, 201, 0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(197, 155, 81, 0.2)',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+  },
+  benefitsTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1.2,
     marginBottom: spacing.sm,
+  },
+  benefitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    marginVertical: 4,
+  },
+  benefitDesc: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 17,
+  },
+
+  // Settings Section
+  settingsSection: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  settingsHeading: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.textMuted,
+    letterSpacing: 1.5,
+    marginBottom: spacing.xs,
+    marginLeft: 4,
   },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   toggleTitle: {
     fontSize: 14,
     fontWeight: '700',
     color: colors.textPrimary,
+    marginBottom: 2,
   },
   toggleSub: {
     fontSize: 11,
     color: colors.textSecondary,
-    marginTop: 2,
+    lineHeight: 15,
   },
   statusIndicator: {
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: borderRadius.sm,
+    borderRadius: 4,
   },
   demoTag: {
-    backgroundColor: '#8F6C2E',
+    backgroundColor: 'rgba(214, 158, 46, 0.2)',
+    borderWidth: 1,
+    borderColor: '#D69E2E',
   },
   liveTag: {
-    backgroundColor: '#2D4C34',
+    backgroundColor: 'rgba(72, 187, 120, 0.2)',
+    borderWidth: 1,
+    borderColor: '#48BB78',
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
-    color: '#FFF',
+    color: colors.textPrimary,
+    letterSpacing: 1,
   },
+
+  // Footer
   footer: {
     alignItems: 'center',
-    marginTop: spacing.xl,
+    marginTop: spacing.md,
   },
   footerStarDivider: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 140,
-    justifyContent: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.xs,
   },
   starLine: {
-    flex: 1,
+    width: 32,
     height: 1,
     backgroundColor: colors.border,
   },
   starIcon: {
-    fontSize: 12,
     color: colors.gold,
-    marginHorizontal: spacing.sm,
+    fontSize: 12,
   },
   footerLocation: {
-    fontSize: 13,
-    color: colors.gold,
-    fontStyle: 'italic',
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '600',
     letterSpacing: 1,
   },
   footerTradition: {
@@ -460,80 +791,80 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
   },
+
+  // Modals
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: colors.surfaceElevated,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: borderRadius.lg,
+    borderTopRightRadius: borderRadius.lg,
     padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   modalHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: spacing.md,
+    justifyContent: 'space-between',
     marginBottom: spacing.md,
   },
   modalTitle: {
+    fontFamily: typography.fontFamilyDisplay,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '800',
     color: colors.textPrimary,
-    letterSpacing: 1.5,
+    letterSpacing: 1,
   },
   addressCard: {
-    backgroundColor: colors.parchment,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.surfaceElevated,
     padding: spacing.md,
+    borderRadius: borderRadius.sm,
     borderWidth: 1,
-    borderColor: colors.parchmentBorder,
+    borderColor: colors.border,
     marginBottom: spacing.md,
   },
   addressBadgeRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.xs,
   },
   addressLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: colors.goldDark,
+    color: colors.gold,
     letterSpacing: 1,
   },
   defaultBadge: {
-    backgroundColor: '#386341',
+    backgroundColor: 'rgba(197, 155, 81, 0.2)',
+    paddingHorizontal: 6,
     paddingVertical: 2,
-    paddingHorizontal: 8,
-    borderRadius: borderRadius.pill,
+    borderRadius: 4,
   },
   defaultBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#FFF',
+    color: colors.gold,
   },
   addressName: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.parchmentText,
-    marginBottom: 2,
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginBottom: 4,
   },
   addressLine: {
     fontSize: 13,
-    color: '#55473B',
+    color: colors.textSecondary,
     lineHeight: 18,
   },
   addressPhone: {
     fontSize: 12,
-    color: '#7A6D61',
-    marginTop: 4,
+    color: colors.textMuted,
+    marginTop: 6,
   },
   modalActionBtn: {
     backgroundColor: colors.gold,
@@ -544,31 +875,33 @@ const styles = StyleSheet.create({
   },
   modalActionBtnText: {
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '800',
     color: colors.textInverse,
     letterSpacing: 1,
   },
+
+  // Profile Modal Rows
   profileRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: colors.border,
   },
   profileField: {
-    fontSize: 14,
+    fontSize: 13,
     color: colors.textSecondary,
   },
   profileValue: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: colors.textPrimary,
   },
   verifiedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
   verifiedText: {
     fontSize: 13,

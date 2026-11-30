@@ -5,6 +5,7 @@ import { ProviderStateProvider } from './src/context/ProviderContext';
 import { WishlistProvider } from './src/context/WishlistContext';
 import { CartProvider } from './src/context/CartContext';
 import { AgeGateProvider } from './src/context/AgeGateContext';
+import { AuthProvider } from './src/context/AuthContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { colors } from './src/theme/tokens';
 
@@ -60,12 +61,14 @@ export default function App() {
         <WishlistProvider>
           <CartProvider>
             <AgeGateProvider>
-              <View style={styles.rootWrapper}>
-                <View style={styles.container}>
-                  <StatusBar style="light" />
-                  <RootNavigator />
+              <AuthProvider>
+                <View style={styles.rootWrapper}>
+                  <View style={styles.container}>
+                    <StatusBar style="light" />
+                    <RootNavigator />
+                  </View>
                 </View>
-              </View>
+              </AuthProvider>
             </AgeGateProvider>
           </CartProvider>
         </WishlistProvider>
