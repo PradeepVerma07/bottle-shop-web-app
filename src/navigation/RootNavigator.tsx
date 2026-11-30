@@ -80,6 +80,7 @@ export const RootNavigator: React.FC = () => {
           <ProductDetailsScreen
             product={selectedProduct}
             onBack={() => setSelectedProduct(null)}
+            onSelectRecommended={(p) => setSelectedProduct(p)}
             onNavigateToCart={() => {
               setSelectedProduct(null);
               setActiveTab('cart');
@@ -153,6 +154,17 @@ export const RootNavigator: React.FC = () => {
         }}
         onNavigateToWishlist={handleOpenWishlist}
         onNavigateToCart={handleOpenCart}
+        onNavigateToSearch={() => {
+          setSelectedProduct(null);
+          setIsOrderHistoryActive(false);
+          setIsSearchActive(true);
+        }}
+        onNavigateToStory={() => {
+          setSelectedProduct(null);
+          setIsSearchActive(false);
+          setIsOrderHistoryActive(false);
+          setActiveTab('home');
+        }}
         onNavigateToAll={() => {
           setActiveCollection({ handle: 'wine', title: 'ALL PRODUCTS' });
           setSelectedProduct(null);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,13 +14,16 @@ import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { Product, ProductVariant } from '../types/shopify';
 import { SizeSelectionModal } from '../components/SizeSelectionModal';
 import { TrustBadges } from '../components/TrustBadges';
+import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
+import { useProviderState } from '../context/ProviderContext';
 
 interface ProductDetailsScreenProps {
   product: Product;
   onBack: () => void;
   onNavigateToCart: () => void;
+  onSelectRecommended?: (product: Product) => void;
 }
 
 const { width } = Dimensions.get('window');
@@ -29,9 +32,24 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   product,
   onBack,
   onNavigateToCart,
+  onSelectRecommended,
 }) => {
   const { addToCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const { activeProvider } = useProviderState();
+  const [recommendations, setRecommendations] = useState<Product[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    activeProvider.getProducts({ first: 8 }).then((res) => {
+      if (isMounted && res?.products) {
+        setRecommendations(res.products.filter((p) => p.id !== product.id).slice(0, 4));
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [product.id, activeProvider]);
 
   // Selected variant state
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(
@@ -120,6 +138,17 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
 
         {/* 2. Product Information Panel */}
         <View style={styles.infoPanel}>
+          {/* Breadcrumb & Vendor matching Shopify */}
+          <View style={styles.breadcrumbRow}>
+            <Text style={styles.breadcrumbLink}>Shop</Text>
+            <Text style={styles.breadcrumbSep}>›</Text>
+            <Text style={styles.breadcrumbCurrent}>{product.productType || 'Cellar'}</Text>
+          </View>
+
+          <Text style={styles.vendorLabel}>
+            {(product.vendor || 'THE BOTTLE SHOP').toUpperCase()}
+          </Text>
+
           {/* Title */}
           <Text style={styles.productTitle}>{product.title.toUpperCase()}</Text>
 
@@ -266,6 +295,27 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
               <Text style={styles.soldOutNoticeText}>
                 This bottle is currently out of stock in our Shopify store inventory. Please check back soon or browse our other cellar selections.
               </Text>
+            </View>
+          )}
+
+          {/* Recommended Products: One more good pour */}
+          {recommendations.length > 0 && (
+            <View style={styles.recommendationsSection}>
+              <View style={styles.recHeaderBox}>
+                <Text style={styles.recEyebrow}>ONE MORE GOOD POUR</Text>
+                <Text style={styles.recTitle}>YOU MAY ALSO LIKE</Text>
+              </View>
+
+              <View style={styles.recGrid}>
+                {recommendations.map((rec) => (
+                  <View key={rec.id} style={styles.recCol}>
+                    <ProductCard
+                      product={rec}
+                      onPress={() => onSelectRecommended?.(rec)}
+                    />
+                  </View>
+                ))}
+              </View>
             </View>
           )}
         </View>
@@ -573,5 +623,66 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#D4A373',
     lineHeight: 18,
+  },
+  breadcrumbRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  breadcrumbLink: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+  },
+  breadcrumbSep: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  breadcrumbCurrent: {
+    fontSize: 11,
+    color: colors.gold,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  vendorLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1.5,
+    marginBottom: 4,
+  },
+  recommendationsSection: {
+    marginTop: spacing.xl,
+    paddingTop: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  recHeaderBox: {
+    marginBottom: spacing.md,
+  },
+  recEyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1.5,
+  },
+  recTitle: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 18,
+    fontWeight: '900',
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+    marginTop: 2,
+  },
+  recGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  recCol: {
+    width: '48%',
+    marginBottom: spacing.sm,
   },
 });

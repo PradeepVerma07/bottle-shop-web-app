@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
+  TextInput,
   StyleSheet,
   FlatList,
   TouchableOpacity,
@@ -34,6 +35,7 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
 }) => {
   const { activeProvider, isDemo } = useProviderState();
   const [products, setProducts] = useState<Product[]>([]);
+  const [searchFilter, setSearchFilter] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,14 +103,48 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
   const handleClearFilters = () => {
     setActiveFilters({});
     setSelectedSubCategory('All wine');
+    setSearchFilter('');
   };
+
+  const displayedProducts = searchFilter.trim()
+    ? products.filter((p) =>
+        p.title.toLowerCase().includes(searchFilter.trim().toLowerCase())
+      )
+    : products;
 
   return (
     <View style={styles.container}>
       {/* 1. Header Section */}
       <View style={styles.headerArea}>
+        {/* Breadcrumb */}
+        <View style={styles.breadcrumbRow}>
+          <Text style={styles.breadcrumbLink}>Home</Text>
+          <Text style={styles.breadcrumbSep}>/</Text>
+          <Text style={styles.breadcrumbCurrent}>{collectionTitle}</Text>
+        </View>
+
         <Text style={styles.collectionHeading}>{collectionTitle.toUpperCase()}</Text>
+        <Text style={styles.collectionSubtitle}>
+          Explore curated wines, spirits, beers, ready-to-drink favourites and giftable picks.
+        </Text>
         <View style={styles.goldBar} />
+
+        {/* Collection Search Bar */}
+        <View style={styles.collectionSearchBox}>
+          <Ionicons name="search-outline" size={17} color={colors.gold} />
+          <TextInput
+            style={styles.collectionSearchInput}
+            placeholder={`Search ${collectionTitle.toLowerCase()}...`}
+            placeholderTextColor={colors.textSecondary}
+            value={searchFilter}
+            onChangeText={setSearchFilter}
+          />
+          {searchFilter.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchFilter('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
 
         {/* View Mode & Filter Controls */}
         <View style={styles.controlsRow}>
@@ -176,19 +212,27 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
             <Text style={styles.retryBtnText}>Retry</Text>
           </TouchableOpacity>
         </View>
-      ) : products.length === 0 ? (
+      ) : displayedProducts.length === 0 ? (
         <View style={styles.centerContainer}>
-          <Ionicons name="wine-outline" size={48} color={colors.textMuted} />
-          <Text style={styles.emptyTitle}>No bottles found</Text>
-          <Text style={styles.emptySubtitle}>Try adjusting your active filters.</Text>
-          <TouchableOpacity style={styles.clearBtn} onPress={handleClearFilters}>
-            <Text style={styles.clearBtnText}>Clear Filters</Text>
+          <Ionicons name="wine-outline" size={56} color={colors.gold} />
+          <Text style={styles.emptyTitle}>NO BOTTLES FOUND</Text>
+          <Text style={styles.emptySubtitle}>
+            Try clearing your filters or explore another collection.
+          </Text>
+          <TouchableOpacity
+            style={styles.clearBtn}
+            onPress={() => {
+              setSearchFilter('');
+              handleClearFilters();
+            }}
+          >
+            <Text style={styles.clearBtnText}>CLEAR FILTERS</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <FlatList
           key={viewMode} // Re-render when layout switches between grid and list
-          data={products}
+          data={displayedProducts}
           keyExtractor={(item) => item.id}
           numColumns={viewMode === 'grid' ? 2 : 1}
           columnWrapperStyle={viewMode === 'grid' ? styles.gridRow : undefined}
@@ -238,6 +282,26 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  breadcrumbRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 8,
+    marginBottom: 4,
+  },
+  breadcrumbLink: {
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  breadcrumbSep: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  breadcrumbCurrent: {
+    fontSize: 11,
+    color: colors.gold,
+    fontWeight: '700',
+  },
   collectionHeading: {
     fontFamily: typography.fontFamilyDisplay,
     fontSize: 32,
@@ -246,12 +310,37 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     textAlign: 'center',
   },
+  collectionSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: 2,
+    lineHeight: 16,
+  },
   goldBar: {
     width: 60,
     height: 2,
     backgroundColor: colors.gold,
     alignSelf: 'center',
     marginVertical: spacing.sm,
+  },
+  collectionSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    marginBottom: spacing.xs,
+  },
+  collectionSearchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.textPrimary,
+    padding: 0,
   },
   controlsRow: {
     flexDirection: 'row',

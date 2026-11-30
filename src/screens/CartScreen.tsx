@@ -44,17 +44,17 @@ export const CartScreen: React.FC<CartScreenProps> = ({
       {/* Cart Content */}
       {cart.lines.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Ionicons name="cart-outline" size={64} color={colors.textMuted} />
-          <Text style={styles.emptyTitle}>Your Cart is Empty</Text>
+          <Ionicons name="bag-handle-outline" size={64} color={colors.gold} />
+          <Text style={styles.emptyTitle}>YOUR NEXT GREAT POUR AWAITS.</Text>
           <Text style={styles.emptySubtitle}>
-            Add fine wines, craft spirits, or seasonal beers to begin your checkout.
+            Explore curated wines, craft spirits, and cold beer to complete your collection.
           </Text>
           <TouchableOpacity
             style={styles.continueBtn}
             onPress={onContinueShopping}
             activeOpacity={0.85}
           >
-            <Text style={styles.continueBtnText}>START SHOPPING</Text>
+            <Text style={styles.continueBtnText}>CONTINUE SHOPPING</Text>
           </TouchableOpacity>
         </View>
       ) : (

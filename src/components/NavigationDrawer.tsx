@@ -22,6 +22,8 @@ interface NavigationDrawerProps {
   onNavigateToWishlist: () => void;
   onNavigateToCart: () => void;
   onNavigateToAll: () => void;
+  onNavigateToSearch?: () => void;
+  onNavigateToStory?: () => void;
 }
 
 export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
@@ -32,16 +34,19 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onNavigateToWishlist,
   onNavigateToCart,
   onNavigateToAll,
+  onNavigateToSearch,
+  onNavigateToStory,
 }) => {
   const { isDemo, toggleDemoMode } = useProviderState();
 
-  const collections = [
-    { title: 'Wine', handle: 'wine', icon: 'wine-outline' },
-    { title: 'Spirits', handle: 'spirits', icon: 'flame-outline' },
-    { title: 'Beer', handle: 'beer', icon: 'beer-outline' },
-    { title: 'Ready to Drink', handle: 'ready-to-drink', icon: 'cafe-outline' },
-    { title: 'Gifts & Baskets', handle: 'gifts', icon: 'gift-outline' },
-    { title: 'Deals & Specials', handle: 'deals', icon: 'pricetag-outline' },
+  const navItems = [
+    { title: 'WINE', handle: 'wine', icon: 'wine-outline' },
+    { title: 'SPIRITS', handle: 'spirits', icon: 'flame-outline' },
+    { title: 'BEER', handle: 'beer', icon: 'beer-outline' },
+    { title: 'READY TO DRINK', handle: 'ready-to-drink', icon: 'cafe-outline' },
+    { title: 'GIFTS', handle: 'gifts', icon: 'gift-outline' },
+    { title: 'DEALS', handle: 'deals', icon: 'pricetag-outline' },
+    { title: 'ABOUT', handle: 'story', icon: 'book-outline', isStory: true },
   ];
 
   const handleCall = () => {
@@ -88,7 +93,61 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             </TouchableOpacity>
           </View>
 
+          {/* Search Bar matching Shopify Mobile Drawer */}
+          <TouchableOpacity
+            style={styles.searchBarBtn}
+            onPress={() => {
+              onClose();
+              onNavigateToSearch?.();
+            }}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="search-outline" size={18} color={colors.gold} />
+            <Text style={styles.searchBarPlaceholder}>Search products...</Text>
+          </TouchableOpacity>
+
           <ScrollView style={styles.scrollList} showsVerticalScrollIndicator={false}>
+            {/* Collection Navigation Section */}
+            <Text style={styles.sectionHeader}>EXPLORE OUR COLLECTION</Text>
+            {navItems.map((c) => (
+              <TouchableOpacity
+                key={c.handle}
+                style={styles.menuItem}
+                onPress={() => {
+                  onClose();
+                  if (c.isStory) {
+                    onNavigateToStory?.();
+                  } else {
+                    onNavigateToCollection(c.handle, c.title);
+                  }
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={styles.menuItemLeft}>
+                  <Ionicons name={c.icon as any} size={20} color={colors.gold} />
+                  <Text style={styles.menuItemText}>{c.title}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            ))}
+
+            <TouchableOpacity
+              style={[styles.menuItem, styles.allProductsItem]}
+              onPress={() => {
+                onClose();
+                onNavigateToAll();
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.menuItemLeft}>
+                <Ionicons name="grid-outline" size={20} color={colors.goldLight} />
+                <Text style={[styles.menuItemText, { color: colors.goldLight, fontWeight: '800' }]}>
+                  SHOP ALL PRODUCTS
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.goldLight} />
+            </TouchableOpacity>
+
             {/* Quick Actions Row */}
             <View style={styles.quickActionsRow}>
               <TouchableOpacity
@@ -124,43 +183,6 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 <Text style={styles.quickActionText}>Account</Text>
               </TouchableOpacity>
             </View>
-
-            {/* Collection Navigation Section */}
-            <Text style={styles.sectionHeader}>SHOP COLLECTIONS</Text>
-            {collections.map((c) => (
-              <TouchableOpacity
-                key={c.handle}
-                style={styles.menuItem}
-                onPress={() => {
-                  onClose();
-                  onNavigateToCollection(c.handle, c.title);
-                }}
-                activeOpacity={0.7}
-              >
-                <View style={styles.menuItemLeft}>
-                  <Ionicons name={c.icon as any} size={20} color={colors.gold} />
-                  <Text style={styles.menuItemText}>{c.title}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-              </TouchableOpacity>
-            ))}
-
-            <TouchableOpacity
-              style={[styles.menuItem, styles.allProductsItem]}
-              onPress={() => {
-                onClose();
-                onNavigateToAll();
-              }}
-              activeOpacity={0.7}
-            >
-              <View style={styles.menuItemLeft}>
-                <Ionicons name="grid-outline" size={20} color={colors.goldLight} />
-                <Text style={[styles.menuItemText, { color: colors.goldLight, fontWeight: '800' }]}>
-                  SHOP ALL PRODUCTS
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.goldLight} />
-            </TouchableOpacity>
 
             {/* Integration Mode Switch */}
             <View style={styles.providerCard}>
@@ -285,6 +307,24 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: spacing.xs,
+  },
+  searchBarBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginHorizontal: spacing.md,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+  },
+  searchBarPlaceholder: {
+    fontSize: 13,
+    color: colors.textSecondary,
   },
   scrollList: {
     flex: 1,

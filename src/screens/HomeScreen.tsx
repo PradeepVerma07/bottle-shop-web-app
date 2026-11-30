@@ -85,9 +85,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           resizeMode="cover"
         />
         <View style={styles.heroOverlay}>
+          <Text style={styles.heroEyebrow}>THIS MONTH'S FEATURED BOTTLE</Text>
           <Text style={styles.heroTitle}>
             {"BLANTON'S\nSINGLE\nBARREL"}
           </Text>
+          <Text style={styles.heroSub}>Bold Heritage. Exceptional Taste. · Kentucky, USA</Text>
           <View style={styles.heroDivider} />
 
           <TouchableOpacity
@@ -105,10 +107,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* 2. "SHOP BY COLLECTION" HEADING */}
+      {/* 2. "EXPLORE OUR COLLECTION" HEADING */}
       <View style={styles.headingRow}>
         <View style={styles.headingLine} />
-        <Text style={styles.sectionHeading}>SHOP BY COLLECTION</Text>
+        <Text style={styles.sectionHeading}>EXPLORE OUR COLLECTION</Text>
         <View style={styles.headingLine} />
       </View>
 
@@ -387,6 +389,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     paddingRight: spacing.lg,
   },
+  heroEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1.5,
+    marginBottom: 4,
+  },
   heroTitle: {
     fontFamily: typography.fontFamilyDisplay,
     fontSize: 26,
@@ -398,6 +407,13 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.9)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 6,
+  },
+  heroSub: {
+    fontSize: 11,
+    color: '#D4A373',
+    textAlign: 'right',
+    marginTop: 4,
+    maxWidth: 180,
   },
   heroDivider: {
     width: 65,
