@@ -80,9 +80,9 @@ export const BRAND_CONFIG: BrandConfig = {
     {
       id: 'slide-1',
       counter: '01 / 03',
-      eyebrow: "THIS MONTH'S FEATURED BOTTLE",
+      eyebrow: "THIS MONTH'S\nFEATURED BOTTLE",
       titleWhite: "BLANTON'S",
-      titleGold: 'SINGLE BARREL BOURBON',
+      titleGold: 'SINGLE BARREL\nBOURBON',
       description:
         'A true icon. Rich character, unmatched craftsmanship, and a favorite among collectors for a reason.',
       ctaText: "SHOP BLANTON'S",
@@ -96,8 +96,8 @@ export const BRAND_CONFIG: BrandConfig = {
       id: 'slide-2',
       counter: '02 / 03',
       eyebrow: 'A BOTTLE FOR EVERY TABLE',
-      titleWhite: 'A GREAT POUR.',
-      titleGold: 'AN EVEN BETTER EVENING.',
+      titleWhite: 'A GREAT\nPOUR.',
+      titleGold: 'AN EVEN BETTER\nEVENING.',
       description:
         'An old favorite or a new discovery. Find the wine that turns a simple evening into something worth sharing.',
       ctaText: 'EXPLORE OUR WINES',
@@ -111,7 +111,7 @@ export const BRAND_CONFIG: BrandConfig = {
       counter: '03 / 03',
       eyebrow: 'HERE FOR THE GOOD TIMES',
       titleWhite: 'COLD BEER.',
-      titleGold: 'WARM COMPANY. GOOD TIMES.',
+      titleGold: 'WARM COMPANY.\nGOOD TIMES.',
       description:
         'From crisp classics to something a little unexpected. Bring home a great beer and let the good times follow.',
       ctaText: 'EXPLORE OUR BEERS',

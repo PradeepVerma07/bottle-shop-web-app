@@ -11,6 +11,7 @@ import {
   Linking,
   TextInput,
   Alert,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
@@ -99,12 +100,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         />
         <View style={styles.heroGradientOverlay} />
 
+        {/* Slide 1 Vintage Top-Right Signature */}
+        {currentSlide.id === 'slide-1' && (
+          <View style={styles.heroSignatureBox}>
+            <Text style={styles.heroSignatureScript}>
+              Bold Heritage.{'\n'}Exceptional Taste.
+            </Text>
+            <Text style={styles.heroSignatureSub}>KENTUCKY, USA</Text>
+          </View>
+        )}
+
         <View style={styles.heroOverlayContent}>
           {/* Eyebrow with horizontal accent line */}
-          <View style={styles.heroEyebrowRow}>
-            <Text style={styles.heroEyebrow}>{currentSlide.eyebrow}</Text>
-            <View style={styles.heroEyebrowLine} />
-          </View>
+          {currentSlide.eyebrow.includes('\n') ? (
+            <View style={styles.heroEyebrowCol}>
+              <Text style={styles.heroEyebrowLine1}>
+                {currentSlide.eyebrow.split('\n')[0]}
+              </Text>
+              <View style={styles.heroEyebrowLine2Row}>
+                <Text style={styles.heroEyebrow}>
+                  {currentSlide.eyebrow.split('\n')[1]}
+                </Text>
+                <View style={styles.heroEyebrowLine} />
+              </View>
+            </View>
+          ) : (
+            <View style={styles.heroEyebrowLine2Row}>
+              <Text style={styles.heroEyebrow}>{currentSlide.eyebrow}</Text>
+              <View style={styles.heroEyebrowLine} />
+            </View>
+          )}
 
           {/* Big editorial headlines */}
           <Text style={styles.heroTitleWhite}>{currentSlide.titleWhite}</Text>
@@ -112,11 +137,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
           {/* Slide Description */}
           <Text style={styles.heroDescription}>{currentSlide.description}</Text>
-
-          {/* Accent badge (e.g. Kentucky, USA on Blanton's) */}
-          {currentSlide.accentBadge && (
-            <Text style={styles.heroAccentBadge}>{currentSlide.accentBadge}</Text>
-          )}
 
           {/* CTA Button */}
           <TouchableOpacity
@@ -130,12 +150,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             activeOpacity={0.85}
           >
             <Text style={styles.heroCtaText}>{currentSlide.ctaText}</Text>
-            <Ionicons name="arrow-forward" size={15} color={colors.textInverse} />
+            <Ionicons name="arrow-forward" size={14} color="#15120E" />
           </TouchableOpacity>
 
           {/* Slide Navigation Controls: 01 / 03 + Dot Pagination */}
           <View style={styles.heroControlsRow}>
-            <Text style={styles.heroSlideCounter}>{currentSlide.counter}</Text>
+            <Text style={styles.heroSlideCounter}>
+              <Text style={styles.heroCounterCurrent}>
+                {currentSlide.counter.split('/')[0].trim()}
+              </Text>
+              <Text style={styles.heroCounterTotal}>
+                {' '}/ {currentSlide.counter.split('/')[1]?.trim() || '03'}
+              </Text>
+            </Text>
             <View style={styles.heroDotsContainer}>
               {BRAND_CONFIG.heroSlides.map((slide, idx) => (
                 <TouchableOpacity
@@ -143,7 +170,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   onPress={() => setActiveSlide(idx)}
                   style={[
                     styles.heroDot,
-                    activeSlide === idx && styles.heroDotActive,
+                    activeSlide === idx ? styles.heroDotActive : styles.heroDotInactive,
                   ]}
                   hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                 />
@@ -451,7 +478,32 @@ const styles = StyleSheet.create({
   },
   heroGradientOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(12, 9, 7, 0.55)',
+    backgroundColor: 'rgba(12, 9, 7, 0.62)',
+  },
+  heroSignatureBox: {
+    position: 'absolute',
+    top: 24,
+    right: 16,
+    zIndex: 10,
+    alignItems: 'center',
+    maxWidth: 130,
+  },
+  heroSignatureScript: {
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontStyle: 'italic',
+    fontSize: 12.5,
+    color: '#D6AD74',
+    textAlign: 'center',
+    lineHeight: 16,
+    transform: [{ rotate: '-7deg' }],
+  },
+  heroSignatureSub: {
+    fontSize: 7.5,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: '#F4EBD9',
+    marginTop: 6,
+    textAlign: 'center',
   },
   heroOverlayContent: {
     paddingHorizontal: 16,
@@ -460,32 +512,44 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     minHeight: 440,
   },
-  heroEyebrowRow: {
+  heroEyebrowCol: {
+    marginBottom: 6,
+  },
+  heroEyebrowLine1: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#D6AD74',
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+  },
+  heroEyebrowLine2Row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
+    gap: 8,
+    marginBottom: 6,
   },
   heroEyebrow: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 2,
+    color: '#D6AD74',
+    letterSpacing: 1.6,
     textTransform: 'uppercase',
   },
   heroEyebrowLine: {
-    width: 36,
-    height: 1.5,
-    backgroundColor: colors.gold,
+    width: 32,
+    height: 1,
+    backgroundColor: '#D6AD74',
+    opacity: 0.65,
   },
   heroTitleWhite: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: 28,
+    fontSize: 36,
     fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: 2,
-    lineHeight: 34,
-    textShadowColor: 'rgba(0,0,0,0.8)',
+    color: '#F4EBD9',
+    letterSpacing: 0.5,
+    lineHeight: 37,
+    textTransform: 'uppercase',
+    textShadowColor: 'rgba(0,0,0,0.85)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 6,
   },
@@ -493,81 +557,83 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilyDisplay,
     fontSize: 26,
     fontWeight: '900',
-    color: '#D8B168',
-    letterSpacing: 2,
-    lineHeight: 32,
-    marginBottom: spacing.sm,
-    textShadowColor: 'rgba(0,0,0,0.8)',
+    color: '#D6AD74',
+    letterSpacing: 0.5,
+    lineHeight: 28,
+    textTransform: 'uppercase',
+    marginBottom: spacing.xs,
+    textShadowColor: 'rgba(0,0,0,0.85)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 6,
   },
   heroDescription: {
-    fontSize: 13,
-    color: '#E8DED3',
-    lineHeight: 19,
-    marginBottom: spacing.md,
-    maxWidth: 320,
-    textShadowColor: 'rgba(0,0,0,0.6)',
+    fontSize: 12,
+    color: '#F4EBD9',
+    opacity: 0.9,
+    lineHeight: 17,
+    marginBottom: 14,
+    maxWidth: 280,
+    textShadowColor: 'rgba(0,0,0,0.7)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
-  },
-  heroAccentBadge: {
-    fontSize: 11,
-    color: colors.goldLight,
-    fontStyle: 'italic',
-    marginBottom: spacing.md,
   },
   heroCta: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 8,
-    backgroundColor: colors.gold,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.sm,
+    backgroundColor: '#D6AD74',
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 4,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 5,
-    elevation: 4,
-    marginBottom: spacing.lg,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+    marginBottom: 16,
   },
   heroCtaText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '900',
-    color: colors.textInverse,
-    letterSpacing: 1.2,
+    color: '#15120E',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   heroControlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 16,
     marginTop: spacing.xs,
   },
   heroSlideCounter: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
-    color: colors.textPrimary,
     letterSpacing: 1.5,
+  },
+  heroCounterCurrent: {
+    color: '#F4EBD9',
+  },
+  heroCounterTotal: {
+    color: 'rgba(244, 235, 217, 0.65)',
   },
   heroDotsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
   },
   heroDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-    backgroundColor: 'transparent',
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   heroDotActive: {
-    backgroundColor: colors.gold,
-    width: 20,
+    backgroundColor: '#FFFFFF',
+  },
+  heroDotInactive: {
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    backgroundColor: 'transparent',
   },
 
   // Headings

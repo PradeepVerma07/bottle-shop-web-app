@@ -84,6 +84,7 @@ export interface CartLine {
     title: string;
     handle: string;
     vendor: string;
+    availableForSale?: boolean;
     featuredImage?: ProductImage | null;
     tastingNotes?: string | null;
   };

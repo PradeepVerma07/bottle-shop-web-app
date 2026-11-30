@@ -24,7 +24,9 @@ export const CartScreen: React.FC<CartScreenProps> = ({
   const [isCheckoutModalVisible, setIsCheckoutModalVisible] = useState<boolean>(false);
 
   const soldOutLines =
-    cart?.lines.filter((item) => item.variant?.availableForSale === false) || [];
+    cart?.lines.filter(
+      (item) => item.variant?.availableForSale === false || item.product?.availableForSale === false
+    ) || [];
   const hasSoldOut = soldOutLines.length > 0;
 
   const handleRemoveAllSoldOut = async () => {
@@ -78,7 +80,8 @@ export const CartScreen: React.FC<CartScreenProps> = ({
                   ? item.variant.title
                   : sizeMatch ? sizeMatch[0] : '750 mL';
 
-              const itemIsSoldOut = item.variant?.availableForSale === false;
+              const itemIsSoldOut =
+                item.variant?.availableForSale === false || item.product?.availableForSale === false;
 
               return (
                 <View style={[styles.cartCard, itemIsSoldOut && styles.cartCardSoldOut]}>

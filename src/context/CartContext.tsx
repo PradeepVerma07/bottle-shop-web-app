@@ -113,6 +113,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     product: Product,
     quantity: number = 1
   ) => {
+    if (variant.availableForSale === false || product.availableForSale === false) {
+      console.warn('Cannot add out-of-stock item to cart:', product.title);
+      return;
+    }
+
     setIsLoading(true);
     try {
       // If connected to live Shopify Storefront API and variant is a real Shopify GID

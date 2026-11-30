@@ -21,6 +21,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [completedOrderNumber, setCompletedOrderNumber] = useState<string | null>(null);
 
+  const hasSoldOut = cart.lines.some(
+    (l) => l.variant?.availableForSale === false || l.product?.availableForSale === false
+  );
+
   const estimatedTax = (parseFloat(subtotal) * 0.0625).toFixed(2); // Massachusetts state tax 6.25%
   const shippingCost = parseFloat(subtotal) >= 99 ? '0.00' : '9.99';
   const orderTotal = (
@@ -185,24 +189,39 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </View>
               </ScrollView>
 
-              {/* Primary Action Button: Production Shopify Checkout */}
-              <TouchableOpacity
-                style={styles.payBtn}
-                onPress={handleOpenLiveShopifyCheckout}
-                disabled={isProcessing}
-                activeOpacity={0.85}
-              >
-                {isProcessing ? (
-                  <ActivityIndicator color={colors.textInverse} size="small" />
-                ) : (
-                  <View style={styles.payBtnContent}>
-                    <Ionicons name="lock-closed" size={18} color={colors.textInverse} />
-                    <Text style={styles.payBtnText}>
-                      PROCEED TO SHOPIFY CHECKOUT
+                {/* Primary Action Button: Production Shopify Checkout */}
+                {hasSoldOut && (
+                  <View style={styles.soldOutModalAlert}>
+                    <Ionicons name="alert-circle" size={18} color="#E53E3E" />
+                    <Text style={styles.soldOutModalAlertText}>
+                      Some items are out of stock. Please return to cart to remove them before checkout.
                     </Text>
                   </View>
                 )}
-              </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.payBtn, hasSoldOut && styles.disabledPayBtn]}
+                  onPress={hasSoldOut ? handleDismiss : handleOpenLiveShopifyCheckout}
+                  disabled={isProcessing}
+                  activeOpacity={0.85}
+                >
+                  {isProcessing ? (
+                    <ActivityIndicator color={colors.textInverse} size="small" />
+                  ) : (
+                    <View style={styles.payBtnContent}>
+                      <Ionicons
+                        name={hasSoldOut ? 'arrow-back' : 'lock-closed'}
+                        size={18}
+                        color={hasSoldOut ? '#FFFFFF' : colors.textInverse}
+                      />
+                      <Text
+                        style={[styles.payBtnText, hasSoldOut && styles.disabledPayBtnText]}
+                      >
+                        {hasSoldOut ? 'RETURN TO CART' : 'PROCEED TO SHOPIFY CHECKOUT'}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
 
               {/* Developer Demo simulation only visible if explicitly in Demo mode */}
               {isDemo && (
@@ -387,6 +406,30 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
     lineHeight: 16,
+  },
+  soldOutModalAlert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(229, 62, 62, 0.12)',
+    borderWidth: 1,
+    borderColor: '#E53E3E',
+    borderRadius: borderRadius.sm,
+    padding: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  soldOutModalAlertText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FC8181',
+    lineHeight: 15,
+  },
+  disabledPayBtn: {
+    backgroundColor: '#3D342B',
+  },
+  disabledPayBtnText: {
+    color: '#FFFFFF',
   },
   payBtn: {
     backgroundColor: colors.gold,
