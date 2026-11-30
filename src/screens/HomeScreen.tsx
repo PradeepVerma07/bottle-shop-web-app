@@ -27,7 +27,7 @@ interface HomeScreenProps {
 const { width } = Dimensions.get('window');
 const GRID_GAP = 8;
 const GRID_COLS = 3;
-const GRID_CARD_WIDTH = (width - spacing.md * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
+const GRID_CARD_WIDTH = (width - 32 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToCollection,
@@ -153,36 +153,38 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* 2. "EXPLORE OUR COLLECTION" HEADING */}
-      <View style={styles.headingRow}>
-        <View style={styles.headingLine} />
-        <Text style={styles.sectionHeading}>EXPLORE OUR COLLECTION</Text>
-        <View style={styles.headingLine} />
-      </View>
+      {/* 2. "EXPLORE OUR COLLECTION" SECTION */}
+      <View style={styles.collectionSection}>
+        <View style={styles.headingRow}>
+          <View style={styles.headingLine} />
+          <Text style={styles.sectionHeading}>EXPLORE OUR COLLECTION</Text>
+          <View style={styles.headingLine} />
+        </View>
 
-      {/* 3. 3x2 COLLECTION GRID (6 Cards: Wine, Spirits, Beer, Ready to Drink, Gifts, Deals) */}
-      <View style={styles.collectionGrid3x2}>
-        {BRAND_CONFIG.collectionGrid.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.gridCard3x2}
-            onPress={() => onNavigateToCollection(item.handle, item.title)}
-            activeOpacity={0.88}
-          >
-            <Image
-              source={{ uri: item.imageUrl }}
-              style={styles.gridCardImage}
-              resizeMode="cover"
-            />
-            <View style={styles.gridCardOverlay} />
-            <View style={styles.gridCardContent}>
-              <Text style={styles.gridCardTitle} numberOfLines={2}>
-                {item.title}
-              </Text>
-              <Ionicons name="arrow-forward" size={12} color={colors.goldLight} />
-            </View>
-          </TouchableOpacity>
-        ))}
+        {/* 3x2 COLLECTION GRID (6 Cards: Wine, Spirits, Beer, Ready to Drink, Gifts, Deals) */}
+        <View style={styles.collectionGrid3x2}>
+          {BRAND_CONFIG.collectionGrid.map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              style={styles.gridCard3x2}
+              onPress={() => onNavigateToCollection(item.handle, item.title)}
+              activeOpacity={0.88}
+            >
+              <Image
+                source={{ uri: item.imageUrl }}
+                style={styles.gridCardImage}
+                resizeMode="cover"
+              />
+              <View style={styles.gridCardOverlay} />
+              <View style={styles.gridCardContent}>
+                <Text style={styles.gridCardTitle} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                <Ionicons name="arrow-forward" size={12} color={colors.goldLight} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* 4. HERITAGE / OUR STORY SECTION (bs-heritage from live Shopify store theme) */}
@@ -252,44 +254,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </View>
 
       {/* 6. SHOPIFY "NEW ARRIVALS" SECTION */}
-      <View style={styles.headingRow}>
-        <View style={styles.headingLine} />
-        <View style={{ alignItems: 'center' }}>
-          <Text style={styles.sectionEyebrow}>FRESH POURS & RARE FINDS</Text>
-          <Text style={styles.sectionHeading}>NEW ARRIVALS</Text>
-        </View>
-        <View style={styles.headingLine} />
-      </View>
-
-      {loadingProducts ? (
-        <View style={styles.loadingBox}>
-          <ActivityIndicator size="small" color={colors.gold} />
-          <Text style={styles.loadingText}>Loading fresh arrivals from cellar...</Text>
-        </View>
-      ) : newArrivals.length > 0 ? (
-        <View style={styles.productsGrid}>
-          {newArrivals.map((product) => (
-            <View key={product.id} style={styles.productCol}>
-              <ProductCard
-                product={product}
-                onPress={() => onSelectProduct(product)}
-              />
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {/* 7. SHOPIFY "FEATURED CELLAR PICKS" SECTION */}
-      {featuredProducts.length > 0 && (
-        <>
-          <View style={styles.headingRow}>
-            <View style={styles.headingLine} />
-            <Text style={styles.sectionHeading}>FEATURED CELLAR PICKS</Text>
-            <View style={styles.headingLine} />
+      <View style={styles.productsSection}>
+        <View style={styles.headingRow}>
+          <View style={styles.headingLine} />
+          <View style={{ alignItems: 'center' }}>
+            <Text style={styles.sectionEyebrow}>FRESH POURS & RARE FINDS</Text>
+            <Text style={styles.sectionHeading}>NEW ARRIVALS</Text>
           </View>
+          <View style={styles.headingLine} />
+        </View>
 
+        {loadingProducts ? (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="small" color={colors.gold} />
+            <Text style={styles.loadingText}>Loading fresh arrivals from cellar...</Text>
+          </View>
+        ) : newArrivals.length > 0 ? (
           <View style={styles.productsGrid}>
-            {featuredProducts.map((product) => (
+            {newArrivals.map((product) => (
               <View key={product.id} style={styles.productCol}>
                 <ProductCard
                   product={product}
@@ -298,8 +280,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </View>
             ))}
           </View>
-        </>
-      )}
+        ) : null}
+
+        {/* 7. SHOPIFY "FEATURED CELLAR PICKS" SECTION */}
+        {featuredProducts.length > 0 && (
+          <>
+            <View style={styles.headingRow}>
+              <View style={styles.headingLine} />
+              <Text style={styles.sectionHeading}>FEATURED CELLAR PICKS</Text>
+              <View style={styles.headingLine} />
+            </View>
+
+            <View style={styles.productsGrid}>
+              {featuredProducts.map((product) => (
+                <View key={product.id} style={styles.productCol}>
+                  <ProductCard
+                    product={product}
+                    onPress={() => onSelectProduct(product)}
+                  />
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+      </View>
 
       {/* 8. VISIT OUR STORE SHOWCASE (bs-store from live Shopify store theme) */}
       <View style={styles.storeFeatureCard}>
@@ -423,20 +427,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   contentContainer: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
+    paddingHorizontal: 0,
+    paddingTop: 0,
     paddingBottom: spacing.xxl,
   },
 
-  // 1. Hero Slideshow
+  // 1. Hero Slideshow (100% full-bleed edge-to-edge matching Shopify)
   heroCard: {
     width: '100%',
-    minHeight: 460,
-    borderRadius: borderRadius.md,
+    minHeight: 440,
+    borderRadius: 0,
     overflow: 'hidden',
     position: 'relative',
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
+    borderWidth: 0,
     backgroundColor: '#120E0B',
   },
   heroImage: {
@@ -451,10 +454,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(12, 9, 7, 0.55)',
   },
   heroOverlayContent: {
-    padding: spacing.lg,
+    paddingHorizontal: 16,
+    paddingVertical: spacing.lg,
     paddingBottom: spacing.md,
     justifyContent: 'flex-end',
-    minHeight: 460,
+    minHeight: 440,
   },
   heroEyebrowRow: {
     flexDirection: 'row',
@@ -596,7 +600,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // 2. 3x2 Collection Grid
+  // 2. 3x2 Collection Grid Section (Full-width band matching Shopify)
+  collectionSection: {
+    width: '100%',
+    paddingHorizontal: 16,
+    paddingVertical: spacing.lg,
+    backgroundColor: '#15120E',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(189, 162, 118, 0.22)',
+  },
   collectionGrid3x2: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -639,13 +651,14 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
 
-  // 3. Heritage Story Card
+  // 3. Heritage Story Card (Full bleed matching Shopify)
   heritageCard: {
-    marginTop: spacing.xl,
+    width: '100%',
     backgroundColor: '#1C1611',
-    borderRadius: borderRadius.md,
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
+    borderRadius: 0,
+    borderWidth: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(189, 162, 118, 0.22)',
     overflow: 'hidden',
   },
   heritageParchmentHeader: {
@@ -723,15 +736,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // 4. Gathering Card
+  // 4. Gathering Card (Full bleed matching Shopify)
   gatheringCard: {
-    marginTop: spacing.xl,
-    borderRadius: borderRadius.md,
+    width: '100%',
+    borderRadius: 0,
     overflow: 'hidden',
     position: 'relative',
     height: 240,
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
+    borderWidth: 0,
     backgroundColor: '#120E0B',
   },
   gatheringImage: {
@@ -779,7 +791,12 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
 
-  // 5. Products Grid
+  // 5. Products Section
+  productsSection: {
+    width: '100%',
+    paddingHorizontal: 16,
+    paddingVertical: spacing.lg,
+  },
   loadingBox: {
     padding: spacing.lg,
     alignItems: 'center',
@@ -801,21 +818,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
 
-  // 6. Store Showcase
+  // 6. Store Showcase (Full bleed matching Shopify)
   storeFeatureCard: {
-    marginTop: spacing.xl,
+    width: '100%',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.md,
+    borderRadius: 0,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
+    borderWidth: 0,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(189, 162, 118, 0.22)',
   },
   storePhoto: {
     width: '100%',
-    height: 190,
+    height: 200,
   },
   storeFeatureContent: {
-    padding: spacing.md,
+    padding: 16,
   },
   storeFeatureEyebrow: {
     fontSize: 10,
@@ -892,13 +910,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
 
-  // 7. Newsletter
+  // 7. Newsletter (Full bleed matching Shopify)
   newsletterCard: {
-    marginTop: spacing.xl,
+    width: '100%',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.md,
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
+    borderRadius: 0,
+    borderWidth: 0,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(189, 162, 118, 0.22)',
     padding: spacing.lg,
     alignItems: 'center',
   },
@@ -975,6 +994,7 @@ const styles = StyleSheet.create({
   appFooter: {
     marginTop: spacing.xxl,
     paddingTop: spacing.lg,
+    paddingHorizontal: 16,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     alignItems: 'center',

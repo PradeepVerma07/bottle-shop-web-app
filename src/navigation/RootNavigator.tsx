@@ -60,7 +60,7 @@ export const RootNavigator: React.FC = () => {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 
-      {/* Persistent App Header on all screens */}
+      {/* Persistent App Header on all screens matching Shopify 1:1 */}
       <Header
         showBack={Boolean(selectedProduct || isSearchActive || isOrderHistoryActive)}
         onBack={() => {
@@ -68,8 +68,13 @@ export const RootNavigator: React.FC = () => {
           else if (isOrderHistoryActive) setIsOrderHistoryActive(false);
           else if (isSearchActive) setIsSearchActive(false);
         }}
-        onOpenSearch={handleOpenSearch}
         onOpenWishlist={handleOpenWishlist}
+        onOpenAccount={() => {
+          setSelectedProduct(null);
+          setIsSearchActive(false);
+          setIsOrderHistoryActive(false);
+          setActiveTab('account');
+        }}
         onOpenCart={handleOpenCart}
         onOpenMenu={() => setIsMenuOpen(true)}
       />

@@ -1,16 +1,15 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Image, Platform, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, typography, spacing } from '../theme/tokens';
+import { colors } from '../theme/tokens';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
-import { useProviderState } from '../context/ProviderContext';
 
 interface HeaderProps {
   showBack?: boolean;
   onBack?: () => void;
-  onOpenSearch?: () => void;
   onOpenWishlist?: () => void;
+  onOpenAccount?: () => void;
   onOpenCart?: () => void;
   onOpenMenu?: () => void;
 }
@@ -18,8 +17,8 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   showBack = false,
   onBack,
-  onOpenSearch,
   onOpenWishlist,
+  onOpenAccount,
   onOpenCart,
   onOpenMenu,
 }) => {
@@ -29,8 +28,8 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.mainRow}>
-        {/* Left Action: Hamburger or Back */}
-        <View style={styles.sideCol}>
+        {/* Left Side: Hamburger menu (or Back button when in nested view) */}
+        <View style={styles.leftCol}>
           {showBack ? (
             <TouchableOpacity
               onPress={onBack}
@@ -38,58 +37,55 @@ export const Header: React.FC<HeaderProps> = ({
               accessibilityLabel="Go back"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+              <Ionicons name="arrow-back" size={26} color="#F4EBD9" />
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               onPress={onOpenMenu}
               style={styles.iconBtn}
-              accessibilityLabel="Open menu"
+              accessibilityLabel="Main navigation"
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="menu-outline" size={26} color={colors.textPrimary} />
+              <Ionicons name="menu-outline" size={28} color="#F4EBD9" />
             </TouchableOpacity>
           )}
         </View>
 
-        {/* Center: Real Bottle Shop Vintage Seal Logo */}
+        {/* Center: The Bottle Shop Official Vintage Seal Logo (Exact 1:1 match with Shopify, NO subtitle) */}
         <View style={styles.centerCol}>
           <Image
             source={{
-              uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Sep_28_2026_03_28_33_PM.png?v=1795090848&width=300',
+              uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Sep_28_2026_03_28_33_PM.png?v=1795090848&width=2400',
             }}
             style={styles.realHeaderLogo}
             resizeMode="contain"
           />
-          <Text style={styles.locationSubtitle}>Longmeadow, MA</Text>
         </View>
 
-        {/* Right Actions: Search, Wishlist, Cart */}
-        <View style={[styles.sideCol, styles.rightCol]}>
-          {onOpenSearch && (
-            <TouchableOpacity
-              onPress={onOpenSearch}
-              style={styles.iconBtn}
-              accessibilityLabel="Search catalog"
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-            >
-              <Ionicons name="search-outline" size={22} color={colors.textPrimary} />
-            </TouchableOpacity>
-          )}
-
+        {/* Right Side Actions: 1. Wishlist Heart, 2. Account, 3. Cart with gold badge (Exact Shopify order) */}
+        <View style={styles.rightActionsRow}>
           {onOpenWishlist && (
             <TouchableOpacity
               onPress={onOpenWishlist}
               style={styles.iconBtn}
-              accessibilityLabel="Saved items"
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+              accessibilityLabel="View wishlist"
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
             >
-              <Ionicons name="heart-outline" size={22} color={colors.textPrimary} />
+              <Ionicons name="heart-outline" size={23} color="#F4EBD9" />
               {wishlistCount > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{wishlistCount}</Text>
-                </View>
+                <View style={styles.badgeDot} />
               )}
+            </TouchableOpacity>
+          )}
+
+          {onOpenAccount && (
+            <TouchableOpacity
+              onPress={onOpenAccount}
+              style={styles.iconBtn}
+              accessibilityLabel="Your account"
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+            >
+              <Ionicons name="person-outline" size={23} color="#F4EBD9" />
             </TouchableOpacity>
           )}
 
@@ -97,15 +93,13 @@ export const Header: React.FC<HeaderProps> = ({
             <TouchableOpacity
               onPress={onOpenCart}
               style={styles.iconBtn}
-              accessibilityLabel="Shopping cart"
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+              accessibilityLabel="Your shopping bag"
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
             >
-              <Ionicons name="cart-outline" size={22} color={colors.textPrimary} />
-              {itemCount > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{itemCount}</Text>
-                </View>
-              )}
+              <Ionicons name="cart-outline" size={23} color="#F4EBD9" />
+              <View style={styles.cartCountBadge}>
+                <Text style={styles.cartCountText}>{itemCount}</Text>
+              </View>
             </TouchableOpacity>
           )}
         </View>
@@ -116,26 +110,23 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.background,
+    backgroundColor: '#15120E',
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingTop: Platform.OS === 'ios' ? 4 : 8,
-    paddingBottom: spacing.sm,
+    borderBottomColor: 'rgba(189, 162, 118, 0.33)',
+    paddingTop: Platform.OS === 'ios' ? 6 : 4,
+    zIndex: 100,
   },
   mainRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 12,
+    height: 82,
   },
-  sideCol: {
-    width: 72,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  rightCol: {
-    justifyContent: 'flex-end',
-    gap: 12,
+  leftCol: {
+    width: 60,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
   },
   centerCol: {
     flex: 1,
@@ -143,36 +134,48 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   realHeaderLogo: {
-    width: 66,
-    height: 66,
+    width: 84,
+    height: 72,
   },
-  locationSubtitle: {
-    fontFamily: typography.fontFamilyDisplay,
-    fontSize: 12,
-    color: colors.goldLight,
-    letterSpacing: 1.2,
-    marginTop: 2,
-    fontWeight: '600',
+  rightActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    minWidth: 90,
   },
   iconBtn: {
-    padding: spacing.xs,
-    position: 'relative',
-  },
-  badge: {
-    position: 'absolute',
-    top: -2,
-    right: -4,
-    backgroundColor: colors.gold,
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
+    width: 34,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    position: 'relative',
   },
-  badgeText: {
-    fontSize: 9,
+  badgeDot: {
+    position: 'absolute',
+    top: 6,
+    right: 4,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#D6AD74',
+  },
+  cartCountBadge: {
+    position: 'absolute',
+    top: 3,
+    right: 0,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 8.5,
+    backgroundColor: '#D6AD74',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+  cartCountText: {
+    fontSize: 10,
     fontWeight: '900',
-    color: colors.textInverse,
+    color: '#15120E',
+    textAlign: 'center',
   },
 });
