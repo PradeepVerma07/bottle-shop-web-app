@@ -515,7 +515,8 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
             id: merchandise.id,
             title: merchandise.title !== 'Default Title' ? merchandise.title : resolvedSize,
             price: merchandise.price,
-            availableForSale: merchandise.availableForSale ?? true,
+            availableForSale:
+              merchandise.availableForSale ?? product.availableForSale ?? false,
             selectedOptions: merchandise.selectedOptions || [],
             bottleSize: resolvedSize,
           },
@@ -524,6 +525,7 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
             title: product.title || 'Fine Beverage',
             handle: product.handle || '',
             vendor: product.vendor || 'The Bottle Shop',
+            availableForSale: product.availableForSale ?? false,
             featuredImage: merchandise.image || product.featuredImage || null,
           },
           cost: {
@@ -592,6 +594,7 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                     ... on ProductVariant {
                       id
                       title
+                      availableForSale
                       price { amount currencyCode }
                       image { url altText }
                       product {
@@ -599,6 +602,7 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                         title
                         handle
                         vendor
+                        availableForSale
                         featuredImage { url altText }
                       }
                     }
@@ -657,6 +661,7 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                     ... on ProductVariant {
                       id
                       title
+                      availableForSale
                       price { amount currencyCode }
                       image { url altText }
                       product {
@@ -664,6 +669,7 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                         title
                         handle
                         vendor
+                        availableForSale
                         featuredImage { url altText }
                       }
                     }
@@ -718,8 +724,9 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                     ... on ProductVariant {
                       id
                       title
+                      availableForSale
                       price { amount currencyCode }
-                      product { id title handle vendor }
+                      product { id title handle vendor availableForSale }
                     }
                   }
                 }
@@ -772,8 +779,9 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                     ... on ProductVariant {
                       id
                       title
+                      availableForSale
                       price { amount currencyCode }
-                      product { id title handle vendor }
+                      product { id title handle vendor availableForSale }
                     }
                   }
                 }

@@ -51,6 +51,8 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   const [addedMessage, setAddedMessage] = useState<boolean>(false);
 
   const wishlisted = isWishlisted(product.id);
+  const isSoldOut =
+    selectedVariant.availableForSale === false || product.availableForSale === false;
   const priceAmount = parseFloat(selectedVariant.price.amount).toFixed(2);
   // Extract size label: prefer explicit variant bottle size, or extract from product title if 'Default Title'
   const extractSizeFromTitle = (title: string): string | null => {
@@ -71,6 +73,7 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
     'https://cdn.shopify.com/s/files/1/0762/3825/8269/files/0057900055-01.png?v=1795252972';
 
   const handleAddToCart = async () => {
+    if (isSoldOut) return;
     setIsAdding(true);
     try {
       const variantWithCleanSize: ProductVariant = {
@@ -89,6 +92,7 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   };
 
   const handleBuyNow = async () => {
+    if (isSoldOut) return;
     const variantWithCleanSize: ProductVariant = {
       ...selectedVariant,
       title: selectedVariant.title !== 'Default Title' ? selectedVariant.title : sizeLabel,
@@ -124,7 +128,7 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
             <View>
               <Text style={styles.priceValue}>${priceAmount}</Text>
               <Text style={styles.regionSubtitle}>
-                {product.region || `${product.vendor} · ${product.productType}`}
+                {product.region || `${product.vendor} · ${product.productType || 'Fine Beverage'}`}
               </Text>
             </View>
 
@@ -137,6 +141,24 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
                 )}
               </View>
             )}
+          </View>
+
+          {/* Shopify Stock Status Indicator */}
+          <View style={styles.stockStatusRow}>
+            <View
+              style={[
+                styles.stockDot,
+                isSoldOut ? styles.stockDotSoldOut : styles.stockDotInStock,
+              ]}
+            />
+            <Text
+              style={[
+                styles.stockStatusText,
+                isSoldOut ? styles.stockStatusTextSoldOut : styles.stockStatusTextInStock,
+              ]}
+            >
+              {isSoldOut ? 'Sold out in store' : 'In stock · Ready for local pickup or shipping'}
+            </Text>
           </View>
 
           {/* 3. Bottle Size Selector Dropdown Box */}
@@ -175,35 +197,41 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
           <TrustBadges />
 
           {/* Quantity and Actions Bar */}
-          <View style={styles.quantityRow}>
-            <Text style={styles.quantityLabel}>Quantity</Text>
-            <View style={styles.stepperContainer}>
-              <TouchableOpacity
-                style={styles.stepperBtn}
-                onPress={() => setQuantity(Math.max(1, quantity - 1))}
-              >
-                <Ionicons name="remove" size={16} color={colors.textPrimary} />
-              </TouchableOpacity>
-              <Text style={styles.quantityNumber}>{quantity}</Text>
-              <TouchableOpacity
-                style={styles.stepperBtn}
-                onPress={() => setQuantity(quantity + 1)}
-              >
-                <Ionicons name="add" size={16} color={colors.textPrimary} />
-              </TouchableOpacity>
+          {!isSoldOut && (
+            <View style={styles.quantityRow}>
+              <Text style={styles.quantityLabel}>Quantity</Text>
+              <View style={styles.stepperContainer}>
+                <TouchableOpacity
+                  style={styles.stepperBtn}
+                  onPress={() => setQuantity(Math.max(1, quantity - 1))}
+                >
+                  <Ionicons name="remove" size={16} color={colors.textPrimary} />
+                </TouchableOpacity>
+                <Text style={styles.quantityNumber}>{quantity}</Text>
+                <TouchableOpacity
+                  style={styles.stepperBtn}
+                  onPress={() => setQuantity(quantity + 1)}
+                >
+                  <Ionicons name="add" size={16} color={colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          )}
 
           {/* Action Buttons: Add to Cart + Wishlist Heart */}
           <View style={styles.actionsRow}>
             <TouchableOpacity
-              style={[styles.addToCartBtn, addedMessage && styles.addedBtn]}
+              style={[
+                styles.addToCartBtn,
+                isSoldOut && styles.soldOutBtn,
+                addedMessage && styles.addedBtn,
+              ]}
               onPress={handleAddToCart}
-              disabled={isAdding}
+              disabled={isAdding || isSoldOut}
               activeOpacity={0.85}
             >
-              <Text style={styles.addToCartText}>
-                {addedMessage ? '✓ ADDED TO CART' : 'Add to cart'}
+              <Text style={[styles.addToCartText, isSoldOut && styles.soldOutBtnText]}>
+                {isSoldOut ? 'SOLD OUT' : addedMessage ? '✓ ADDED TO CART' : 'Add to cart'}
               </Text>
             </TouchableOpacity>
 
@@ -221,14 +249,25 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
             </TouchableOpacity>
           </View>
 
-          {/* Buy Now Button */}
-          <TouchableOpacity
-            style={styles.buyNowBtn}
-            onPress={handleBuyNow}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.buyNowText}>BUY NOW</Text>
-          </TouchableOpacity>
+          {/* Buy Now Button (Only available when in stock) */}
+          {!isSoldOut && (
+            <TouchableOpacity
+              style={styles.buyNowBtn}
+              onPress={handleBuyNow}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.buyNowText}>BUY NOW</Text>
+            </TouchableOpacity>
+          )}
+
+          {isSoldOut && (
+            <View style={styles.soldOutNoticeCard}>
+              <Ionicons name="information-circle-outline" size={20} color="#D4A373" />
+              <Text style={styles.soldOutNoticeText}>
+                This bottle is currently out of stock in our Shopify store inventory. Please check back soon or browse our other cellar selections.
+              </Text>
+            </View>
+          )}
         </View>
 
         <View style={{ height: 32 }} />
@@ -480,5 +519,59 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.gold,
     letterSpacing: 1.5,
+  },
+  stockStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  stockDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  stockDotInStock: {
+    backgroundColor: '#48BB78',
+  },
+  stockDotSoldOut: {
+    backgroundColor: '#E53E3E',
+  },
+  stockStatusText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  stockStatusTextInStock: {
+    color: '#48BB78',
+  },
+  stockStatusTextSoldOut: {
+    color: '#E53E3E',
+  },
+  soldOutBtn: {
+    backgroundColor: '#2D231B',
+    borderWidth: 1,
+    borderColor: '#4A3B2E',
+  },
+  soldOutBtnText: {
+    color: '#8C7765',
+    letterSpacing: 1.2,
+  },
+  soldOutNoticeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(212, 163, 115, 0.12)',
+    padding: spacing.md,
+    borderRadius: borderRadius.sm,
+    marginTop: spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 163, 115, 0.25)',
+  },
+  soldOutNoticeText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#D4A373',
+    lineHeight: 18,
   },
 });

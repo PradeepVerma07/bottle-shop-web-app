@@ -23,6 +23,16 @@ export const CartScreen: React.FC<CartScreenProps> = ({
   const { cart, subtotal, updateQuantity, removeFromCart, itemCount } = useCart();
   const [isCheckoutModalVisible, setIsCheckoutModalVisible] = useState<boolean>(false);
 
+  const soldOutLines =
+    cart?.lines.filter((item) => item.variant?.availableForSale === false) || [];
+  const hasSoldOut = soldOutLines.length > 0;
+
+  const handleRemoveAllSoldOut = async () => {
+    for (const item of soldOutLines) {
+      await removeFromCart(item.id);
+    }
+  };
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -68,13 +78,15 @@ export const CartScreen: React.FC<CartScreenProps> = ({
                   ? item.variant.title
                   : sizeMatch ? sizeMatch[0] : '750 mL';
 
+              const itemIsSoldOut = item.variant?.availableForSale === false;
+
               return (
-                <View style={styles.cartCard}>
+                <View style={[styles.cartCard, itemIsSoldOut && styles.cartCardSoldOut]}>
                   {/* Left: Parchment bottle photo */}
                   <View style={styles.imageBox}>
                     <Image
                       source={{ uri: imageUrl }}
-                      style={styles.bottleImage}
+                      style={[styles.bottleImage, itemIsSoldOut && styles.dimmedImage]}
                       resizeMode="contain"
                     />
                   </View>
@@ -88,6 +100,13 @@ export const CartScreen: React.FC<CartScreenProps> = ({
                       {bottleSize}
                     </Text>
                     <Text style={styles.itemPrice}>${price}</Text>
+
+                    {itemIsSoldOut && (
+                      <View style={styles.soldOutBadgeInline}>
+                        <Ionicons name="alert-circle" size={12} color="#E53E3E" />
+                        <Text style={styles.soldOutBadgeInlineText}>SOLD OUT IN STORE</Text>
+                      </View>
+                    )}
                   </View>
 
                   {/* Right: Quantity Stepper */}
@@ -126,6 +145,25 @@ export const CartScreen: React.FC<CartScreenProps> = ({
 
           {/* Footer Subtotal & Checkout Button */}
           <View style={styles.footerArea}>
+            {hasSoldOut && (
+              <View style={styles.soldOutAlertBox}>
+                <View style={styles.soldOutAlertHeader}>
+                  <Ionicons name="warning-outline" size={18} color="#E53E3E" />
+                  <Text style={styles.soldOutAlertTitle}>Item(s) Out of Stock</Text>
+                </View>
+                <Text style={styles.soldOutAlertDesc}>
+                  Shopify inventory shows {soldOutLines.length} item(s) in your cart are currently sold out and cannot be ordered.
+                </Text>
+                <TouchableOpacity
+                  style={styles.removeSoldOutBtn}
+                  onPress={handleRemoveAllSoldOut}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.removeSoldOutBtnText}>Remove Sold Out Items</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
             <View style={styles.subtotalRow}>
               <Text style={styles.subtotalLabel}>Subtotal</Text>
               <Text style={styles.subtotalValue}>${subtotal}</Text>
@@ -134,11 +172,16 @@ export const CartScreen: React.FC<CartScreenProps> = ({
             <Text style={styles.taxesNotice}>Taxes calculated at checkout</Text>
 
             <TouchableOpacity
-              style={styles.checkoutBtn}
-              onPress={() => setIsCheckoutModalVisible(true)}
-              activeOpacity={0.85}
+              style={[styles.checkoutBtn, hasSoldOut && styles.disabledCheckoutBtn]}
+              onPress={() => {
+                if (hasSoldOut) return;
+                setIsCheckoutModalVisible(true);
+              }}
+              activeOpacity={hasSoldOut ? 1 : 0.85}
             >
-              <Text style={styles.checkoutBtnText}>Checkout</Text>
+              <Text style={[styles.checkoutBtnText, hasSoldOut && styles.disabledCheckoutBtnText]}>
+                {hasSoldOut ? 'Remove sold out items to checkout' : 'Checkout'}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -350,5 +393,75 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: colors.textInverse,
     letterSpacing: 1.2,
+  },
+  cartCardSoldOut: {
+    borderColor: 'rgba(229, 62, 62, 0.4)',
+    backgroundColor: '#1E1813',
+  },
+  dimmedImage: {
+    opacity: 0.55,
+  },
+  soldOutBadgeInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(229, 62, 62, 0.15)',
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: borderRadius.pill,
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  soldOutBadgeInlineText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#E53E3E',
+    letterSpacing: 0.5,
+  },
+  soldOutAlertBox: {
+    backgroundColor: 'rgba(229, 62, 62, 0.1)',
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 62, 62, 0.3)',
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  soldOutAlertHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  soldOutAlertTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#E53E3E',
+  },
+  soldOutAlertDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 16,
+    marginBottom: spacing.sm,
+  },
+  removeSoldOutBtn: {
+    backgroundColor: '#8C271E',
+    paddingVertical: 8,
+    borderRadius: borderRadius.sm,
+    alignItems: 'center',
+  },
+  removeSoldOutBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FFF',
+    letterSpacing: 0.5,
+  },
+  disabledCheckoutBtn: {
+    backgroundColor: '#352B23',
+    borderWidth: 1,
+    borderColor: '#4E3E32',
+  },
+  disabledCheckoutBtnText: {
+    color: '#8A7665',
+    fontSize: 13,
   },
 });

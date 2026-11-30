@@ -19,7 +19,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const { isWishlisted, toggleWishlist } = useWishlist();
   const wishlisted = isWishlisted(product.id);
 
-  const priceAmount = product.variants[0]?.price.amount || '0.00';
+  const primaryVariant = product.variants[0];
+  const priceAmount = primaryVariant?.price?.amount || '0.00';
+  const compareAmount = primaryVariant?.compareAtPrice?.amount;
+  const isSale = Boolean(
+    compareAmount && parseFloat(compareAmount) > parseFloat(priceAmount)
+  );
+  const isSoldOut =
+    product.availableForSale === false ||
+    (product.variants.length > 0 && product.variants.every((v) => v.availableForSale === false));
+
   const imageUrl =
     product.featuredImage?.url ||
     product.images[0]?.url ||
@@ -34,16 +43,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   if (layout === 'list') {
     return (
       <TouchableOpacity
-        style={styles.listCard}
+        style={[styles.listCard, isSoldOut && styles.soldOutCard]}
         onPress={onPress}
         activeOpacity={0.85}
       >
         <View style={styles.listImageWrapper}>
           <Image
             source={{ uri: imageUrl }}
-            style={styles.listImage}
+            style={[styles.listImage, isSoldOut && styles.dimmedImage]}
             resizeMode="contain"
           />
+          {isSoldOut ? (
+            <View style={styles.soldOutBadgeList}>
+              <Text style={styles.soldOutText}>SOLD OUT</Text>
+            </View>
+          ) : isSale ? (
+            <View style={styles.saleBadgeList}>
+              <Text style={styles.saleText}>SALE</Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.listInfo}>
@@ -55,7 +73,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </Text>
 
           <View style={styles.listFooter}>
-            <Text style={styles.priceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
+            <View style={styles.priceContainer}>
+              <Text style={styles.priceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
+              {isSale && (
+                <Text style={styles.comparePriceText}>
+                  ${parseFloat(compareAmount!).toFixed(2)}
+                </Text>
+              )}
+            </View>
             {product.rating && (
               <View style={styles.ratingBadge}>
                 <Ionicons name="star" size={11} color={colors.goldDark} />
@@ -82,10 +107,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <TouchableOpacity
-      style={styles.gridCard}
+      style={[styles.gridCard, isSoldOut && styles.soldOutCard]}
       onPress={onPress}
       activeOpacity={0.88}
     >
+      {/* Top badges: Sold Out / Sale */}
+      {isSoldOut ? (
+        <View style={styles.soldOutBadge}>
+          <Text style={styles.soldOutText}>SOLD OUT</Text>
+        </View>
+      ) : isSale ? (
+        <View style={styles.saleBadge}>
+          <Text style={styles.saleText}>SALE</Text>
+        </View>
+      ) : null}
+
       {/* Top action: Heart */}
       <TouchableOpacity
         style={styles.heartBtn}
@@ -104,7 +140,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <View style={styles.imageContainer}>
         <Image
           source={{ uri: imageUrl }}
-          style={styles.gridImage}
+          style={[styles.gridImage, isSoldOut && styles.dimmedImage]}
           resizeMode="contain"
         />
       </View>
@@ -116,7 +152,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </Text>
 
         <View style={styles.priceRow}>
-          <Text style={styles.priceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
+          <View style={styles.priceContainer}>
+            <Text style={styles.priceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
+            {isSale && (
+              <Text style={styles.comparePriceText}>
+                ${parseFloat(compareAmount!).toFixed(2)}
+              </Text>
+            )}
+          </View>
           {product.rating && (
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={11} color={colors.goldDark} />
@@ -124,6 +167,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </View>
           )}
         </View>
+
+        {isSoldOut && (
+          <Text style={styles.soldOutSubtext}>Currently out of stock</Text>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -251,5 +298,81 @@ const styles = StyleSheet.create({
   },
   listHeartBtn: {
     padding: spacing.xs,
+  },
+  soldOutBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    zIndex: 10,
+    backgroundColor: '#241D18',
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: borderRadius.pill,
+    borderWidth: 1,
+    borderColor: '#544639',
+  },
+  soldOutBadgeList: {
+    position: 'absolute',
+    bottom: 2,
+    left: 2,
+    right: 2,
+    backgroundColor: 'rgba(36,29,24,0.9)',
+    paddingVertical: 2,
+    borderRadius: 2,
+    alignItems: 'center',
+  },
+  soldOutText: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#D4A373',
+    letterSpacing: 0.8,
+  },
+  saleBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    zIndex: 10,
+    backgroundColor: '#8C271E',
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: borderRadius.pill,
+  },
+  saleBadgeList: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    backgroundColor: '#8C271E',
+    paddingVertical: 1,
+    paddingHorizontal: 4,
+    borderRadius: 2,
+  },
+  saleText: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#FFF',
+    letterSpacing: 0.8,
+  },
+  soldOutCard: {
+    opacity: 0.88,
+  },
+  dimmedImage: {
+    opacity: 0.65,
+  },
+  priceContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  comparePriceText: {
+    fontSize: 12,
+    color: '#8C7A6B',
+    textDecorationLine: 'line-through',
+  },
+  soldOutSubtext: {
+    fontSize: 10,
+    color: '#9C5B42',
+    fontWeight: '700',
+    marginTop: 2,
+    textTransform: 'uppercase',
   },
 });
