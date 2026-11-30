@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
-import { BRAND_CONFIG } from '../config/brandConfig';
+import { BRAND_CONFIG, HeroSlideConfig } from '../config/brandConfig';
 import { ProductCard } from '../components/ProductCard';
 import { Product } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
@@ -25,18 +25,29 @@ interface HomeScreenProps {
 }
 
 const { width } = Dimensions.get('window');
-const GRID_ITEM_WIDTH = (width - spacing.md * 2 - spacing.md) / 2;
+const GRID_GAP = 8;
+const GRID_COLS = 3;
+const GRID_CARD_WIDTH = (width - spacing.md * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToCollection,
   onSelectProduct,
 }) => {
   const { activeProvider } = useProviderState();
+  const [activeSlide, setActiveSlide] = useState<number>(0);
   const [newArrivals, setNewArrivals] = useState<Product[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
   const [newsletterEmail, setNewsletterEmail] = useState<string>('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState<boolean>(false);
+
+  // Auto-advance hero slides every 6 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % BRAND_CONFIG.heroSlides.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleNewsletterSubscribe = () => {
     if (!newsletterEmail.trim() || !newsletterEmail.includes('@')) {
@@ -71,39 +82,74 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     };
   }, [activeProvider]);
 
+  const currentSlide: HeroSlideConfig = BRAND_CONFIG.heroSlides[activeSlide] || BRAND_CONFIG.heroSlides[0];
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
-      {/* 1. HERO BANNER */}
+      {/* 1. HERO SLIDESHOW (Matches eazf8k-q9.myshopify.com 1:1) */}
       <View style={styles.heroCard}>
         <Image
-          source={{ uri: BRAND_CONFIG.heroBanner.imageUrl }}
+          source={{ uri: currentSlide.imageUrl }}
           style={styles.heroImage}
           resizeMode="cover"
         />
-        <View style={styles.heroOverlay}>
-          <Text style={styles.heroEyebrow}>THIS MONTH'S FEATURED BOTTLE</Text>
-          <Text style={styles.heroTitle}>
-            {"BLANTON'S\nSINGLE\nBARREL"}
-          </Text>
-          <Text style={styles.heroSub}>Bold Heritage. Exceptional Taste. · Kentucky, USA</Text>
-          <View style={styles.heroDivider} />
+        <View style={styles.heroGradientOverlay} />
 
+        <View style={styles.heroOverlayContent}>
+          {/* Eyebrow with horizontal accent line */}
+          <View style={styles.heroEyebrowRow}>
+            <Text style={styles.heroEyebrow}>{currentSlide.eyebrow}</Text>
+            <View style={styles.heroEyebrowLine} />
+          </View>
+
+          {/* Big editorial headlines */}
+          <Text style={styles.heroTitleWhite}>{currentSlide.titleWhite}</Text>
+          <Text style={styles.heroTitleGold}>{currentSlide.titleGold}</Text>
+
+          {/* Slide Description */}
+          <Text style={styles.heroDescription}>{currentSlide.description}</Text>
+
+          {/* Accent badge (e.g. Kentucky, USA on Blanton's) */}
+          {currentSlide.accentBadge && (
+            <Text style={styles.heroAccentBadge}>{currentSlide.accentBadge}</Text>
+          )}
+
+          {/* CTA Button */}
           <TouchableOpacity
             style={styles.heroCta}
             onPress={() =>
               onNavigateToCollection(
-                BRAND_CONFIG.heroBanner.categoryTarget,
-                'Spirits'
+                currentSlide.categoryTarget,
+                currentSlide.categoryLabel
               )
             }
             activeOpacity={0.85}
           >
-            <Text style={styles.heroCtaText}>{BRAND_CONFIG.heroBanner.ctaText}</Text>
+            <Text style={styles.heroCtaText}>{currentSlide.ctaText}</Text>
+            <Ionicons name="arrow-forward" size={15} color={colors.textInverse} />
           </TouchableOpacity>
+
+          {/* Slide Navigation Controls: 01 / 03 + Dot Pagination */}
+          <View style={styles.heroControlsRow}>
+            <Text style={styles.heroSlideCounter}>{currentSlide.counter}</Text>
+            <View style={styles.heroDotsContainer}>
+              {BRAND_CONFIG.heroSlides.map((slide, idx) => (
+                <TouchableOpacity
+                  key={slide.id}
+                  onPress={() => setActiveSlide(idx)}
+                  style={[
+                    styles.heroDot,
+                    activeSlide === idx && styles.heroDotActive,
+                  ]}
+                  hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                />
+              ))}
+            </View>
+          </View>
         </View>
       </View>
 
@@ -114,112 +160,104 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <View style={styles.headingLine} />
       </View>
 
-      {/* 3. 2x2 COLLECTION GRID (Real store imagery) */}
-      <View style={styles.collectionGrid}>
+      {/* 3. 3x2 COLLECTION GRID (6 Cards: Wine, Spirits, Beer, Ready to Drink, Gifts, Deals) */}
+      <View style={styles.collectionGrid3x2}>
         {BRAND_CONFIG.collectionGrid.map((item) => (
           <TouchableOpacity
             key={item.id}
-            style={styles.gridItem}
-            onPress={() => onNavigateToCollection(item.handle, item.title.replace('\n', ' '))}
+            style={styles.gridCard3x2}
+            onPress={() => onNavigateToCollection(item.handle, item.title)}
             activeOpacity={0.88}
           >
-            <View style={styles.gridImageCol}>
-              <Image source={{ uri: item.imageUrl }} style={styles.gridImage} resizeMode="contain" />
-            </View>
-            <View style={styles.gridTitleCol}>
-              <Text style={styles.gridTitle}>{item.title}</Text>
+            <Image
+              source={{ uri: item.imageUrl }}
+              style={styles.gridCardImage}
+              resizeMode="cover"
+            />
+            <View style={styles.gridCardOverlay} />
+            <View style={styles.gridCardContent}>
+              <Text style={styles.gridCardTitle} numberOfLines={2}>
+                {item.title}
+              </Text>
+              <Ionicons name="arrow-forward" size={12} color={colors.goldLight} />
             </View>
           </TouchableOpacity>
         ))}
       </View>
 
-      {/* 4. PILL BUTTONS: GIFTS & DEALS */}
-      <View style={styles.pillsRow}>
-        <TouchableOpacity
-          style={styles.pillBtn}
-          onPress={() =>
-            onNavigateToCollection(BRAND_CONFIG.pills.gifts.handle, 'Gifts & Baskets')
-          }
-          activeOpacity={0.85}
-        >
-          <View style={styles.pillLeft}>
-            <Ionicons
-              name={BRAND_CONFIG.pills.gifts.icon as any}
-              size={18}
-              color={colors.goldLight}
-            />
-            <Text style={styles.pillText}>{BRAND_CONFIG.pills.gifts.title}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.pillBtn}
-          onPress={() =>
-            onNavigateToCollection(BRAND_CONFIG.pills.deals.handle, 'Deals & Specials')
-          }
-          activeOpacity={0.85}
-        >
-          <View style={styles.pillLeft}>
-            <Ionicons
-              name={BRAND_CONFIG.pills.deals.icon as any}
-              size={18}
-              color={colors.goldLight}
-            />
-            <Text style={styles.pillText}>{BRAND_CONFIG.pills.deals.title}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
-        </TouchableOpacity>
-      </View>
-
-      {/* 3. OUR STORY SECTION (bs-story from live Shopify store theme) */}
+      {/* 4. HERITAGE / OUR STORY SECTION (bs-heritage from live Shopify store theme) */}
       <View style={styles.heritageCard}>
-        <View style={styles.headingRow}>
-          <View style={styles.headingLine} />
-          <Text style={styles.sectionHeading}>OUR STORY</Text>
-          <View style={styles.headingLine} />
-        </View>
-
-        <Image
-          source={{ uri: BRAND_CONFIG.heritageStory.imageUrl }}
-          style={styles.heritageImage}
-          resizeMode="cover"
-        />
-
-        <View style={styles.heritageContent}>
+        <View style={styles.heritageParchmentHeader}>
+          <Text style={styles.heritageEyebrow}>
+            {BRAND_CONFIG.heritageStory.eyebrow}
+          </Text>
           <Text style={styles.heritageHeadline}>
             {BRAND_CONFIG.heritageStory.headline}
-          </Text>
-          <Text style={styles.heritageCaption}>
-            {BRAND_CONFIG.heritageStory.caption}
           </Text>
           <Text style={styles.heritageBody}>
             {BRAND_CONFIG.heritageStory.body}
           </Text>
+
+          <TouchableOpacity
+            style={styles.storyBtn}
+            onPress={() => onNavigateToCollection('all', 'All Products')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.storyBtnText}>{BRAND_CONFIG.heritageStory.ctaText}</Text>
+            <Ionicons name="arrow-forward" size={14} color={colors.gold} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Vintage Storefront Polaroid Photo */}
+        <View style={styles.polaroidContainer}>
+          <View style={styles.polaroidFrame}>
+            <Image
+              source={{ uri: BRAND_CONFIG.heritageStory.imageUrl }}
+              style={styles.polaroidImage}
+              resizeMode="cover"
+            />
+            <Text style={styles.polaroidCaption}>
+              {BRAND_CONFIG.heritageStory.caption}
+            </Text>
+          </View>
         </View>
       </View>
 
-      {/* 4. GATHERING SECTION (bs-gathering from live Shopify store theme) */}
+      {/* 5. GATHERING BANNER (bs-gathering from live Shopify store theme) */}
       <View style={styles.gatheringCard}>
         <Image
-          source={{
-            uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-gathering.png?v=21997490975334755551795086168',
-          }}
+          source={{ uri: BRAND_CONFIG.gatheringBanner.imageUrl }}
           style={styles.gatheringImage}
           resizeMode="cover"
         />
         <View style={styles.gatheringOverlay}>
-          <Text style={styles.gatheringHeadline}>GOOD DRINKS BRING PEOPLE TOGETHER.</Text>
-          <Text style={styles.gatheringSub}>
-            Cold craft brews, vintage cellar reserves, and rare small-batch spirits.
+          <Text style={styles.gatheringHeadline}>
+            {BRAND_CONFIG.gatheringBanner.headline}
           </Text>
+          <Text style={styles.gatheringSub}>
+            {BRAND_CONFIG.gatheringBanner.body}
+          </Text>
+
+          <TouchableOpacity
+            style={styles.gatheringCta}
+            onPress={() => onNavigateToCollection('all', 'All Products')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.gatheringCtaText}>
+              {BRAND_CONFIG.gatheringBanner.ctaText}
+            </Text>
+            <Ionicons name="arrow-forward" size={15} color={colors.textInverse} />
+          </TouchableOpacity>
         </View>
       </View>
 
-      {/* 5. REAL SHOPIFY "NEW ARRIVALS" SECTION */}
+      {/* 6. SHOPIFY "NEW ARRIVALS" SECTION */}
       <View style={styles.headingRow}>
         <View style={styles.headingLine} />
-        <Text style={styles.sectionHeading}>NEW ARRIVALS</Text>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={styles.sectionEyebrow}>FRESH POURS & RARE FINDS</Text>
+          <Text style={styles.sectionHeading}>NEW ARRIVALS</Text>
+        </View>
         <View style={styles.headingLine} />
       </View>
 
@@ -241,7 +279,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       ) : null}
 
-      {/* 6. REAL SHOPIFY "FEATURED CELLAR PICKS" SECTION */}
+      {/* 7. SHOPIFY "FEATURED CELLAR PICKS" SECTION */}
       {featuredProducts.length > 0 && (
         <>
           <View style={styles.headingRow}>
@@ -263,52 +301,72 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </>
       )}
 
-      {/* 7. VISIT OUR CELLAR / STORE SHOWCASE (bs-store from live Shopify store theme) */}
+      {/* 8. VISIT OUR STORE SHOWCASE (bs-store from live Shopify store theme) */}
       <View style={styles.storeFeatureCard}>
         <Image
-          source={{
-            uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-store.png?v=149653049372403487461795086171',
-          }}
+          source={{ uri: BRAND_CONFIG.storeShowcase.imageUrl }}
           style={styles.storePhoto}
           resizeMode="cover"
         />
         <View style={styles.storeFeatureContent}>
-          <Text style={styles.storeFeatureEyebrow}>VISIT OUR CELLAR</Text>
-          <Text style={styles.storeFeatureTitle}>THE BOTTLE SHOP</Text>
-          <Text style={styles.storeFeatureAddress}>923 Shaker Road, Longmeadow, MA 01106</Text>
-          <Text style={styles.storeFeatureHours}>Mon–Sat: 9:00 AM – 9:00 PM · Sun: 10:00 AM – 6:00 PM</Text>
+          <Text style={styles.storeFeatureEyebrow}>
+            {BRAND_CONFIG.storeShowcase.eyebrow}
+          </Text>
+          <Text style={styles.storeFeatureTitle}>
+            {BRAND_CONFIG.storeShowcase.headline}
+          </Text>
+          <Text style={styles.storeFeatureBody}>
+            {BRAND_CONFIG.storeShowcase.body}
+          </Text>
+
+          <View style={styles.storeDetailsList}>
+            <View style={styles.storeDetailItem}>
+              <Ionicons name="location-outline" size={16} color={colors.gold} />
+              <Text style={styles.storeDetailText}>{BRAND_CONFIG.storeShowcase.location}</Text>
+            </View>
+            <View style={styles.storeDetailItem}>
+              <Ionicons name="time-outline" size={16} color={colors.gold} />
+              <Text style={styles.storeDetailText}>{BRAND_CONFIG.storeShowcase.hours}</Text>
+            </View>
+            <View style={styles.storeDetailItem}>
+              <Ionicons name="call-outline" size={16} color={colors.gold} />
+              <Text style={styles.storeDetailText}>{BRAND_CONFIG.storeShowcase.phone}</Text>
+            </View>
+          </View>
 
           <View style={styles.storeBtnRow}>
             <TouchableOpacity
               style={styles.storePrimaryBtn}
-              onPress={() => Linking.openURL('tel:+14133842154')}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="call" size={16} color={colors.textInverse} />
-              <Text style={styles.storePrimaryBtnText}>CALL (413) 384-2154</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.storeSecondaryBtn}
               onPress={() => {
                 const q = encodeURIComponent('The Bottle Shop, 923 Shaker Road, Longmeadow, MA 01106');
                 Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
               }}
               activeOpacity={0.8}
             >
-              <Ionicons name="navigate-outline" size={16} color={colors.gold} />
-              <Text style={styles.storeSecondaryBtnText}>GET DIRECTIONS</Text>
+              <Ionicons name="navigate" size={15} color={colors.textInverse} />
+              <Text style={styles.storePrimaryBtnText}>
+                {BRAND_CONFIG.storeShowcase.ctaText}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.storeSecondaryBtn}
+              onPress={() => Linking.openURL(`tel:${BRAND_CONFIG.storeShowcase.phoneDial}`)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="call-outline" size={15} color={colors.gold} />
+              <Text style={styles.storeSecondaryBtnText}>CALL STORE</Text>
             </TouchableOpacity>
           </View>
         </View>
       </View>
 
-      {/* 8. NEWSLETTER CARD: STAY IN THE POUR (bs-newsletter from live Shopify store theme) */}
+      {/* 9. STAY IN THE POUR (Newsletter) */}
       <View style={styles.newsletterCard}>
         <Text style={styles.newsletterEyebrow}>JOIN OUR CELLAR LIST</Text>
         <Text style={styles.newsletterTitle}>STAY IN THE POUR</Text>
         <Text style={styles.newsletterSubtitle}>
-          Get the latest rare releases, special offers and local Pioneer Valley tasting events.
+          Get the latest rare releases, special offers and local events.
         </Text>
 
         {newsletterSubscribed ? (
@@ -320,7 +378,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <View style={styles.newsletterInputRow}>
             <TextInput
               style={styles.emailInput}
-              placeholder="Enter your email address"
+              placeholder="Your email address"
               placeholderTextColor={colors.textMuted}
               value={newsletterEmail}
               onChangeText={setNewsletterEmail}
@@ -333,13 +391,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onPress={handleNewsletterSubscribe}
               activeOpacity={0.85}
             >
-              <Text style={styles.subscribeBtnText}>JOIN</Text>
+              <Text style={styles.subscribeBtnText}>SUBSCRIBE</Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
 
-      {/* 9. APP BOTTOM BRANDING */}
+      {/* 10. APP BOTTOM BRANDING (Kept intact per user instruction) */}
       <View style={styles.appFooter}>
         <View style={styles.footerStarRow}>
           <View style={styles.starLine} />
@@ -369,75 +427,146 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.xxl,
   },
+
+  // 1. Hero Slideshow
   heroCard: {
     width: '100%',
-    height: 380,
+    minHeight: 460,
     borderRadius: borderRadius.md,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1.5,
     borderColor: '#3D2F24',
+    backgroundColor: '#120E0B',
   },
   heroImage: {
     width: '100%',
     height: '100%',
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
-  heroOverlay: {
+  heroGradientOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(18, 14, 11, 0.35)',
-    justifyContent: 'center',
-    alignItems: 'flex-end',
-    paddingRight: spacing.lg,
+    backgroundColor: 'rgba(12, 9, 7, 0.55)',
+  },
+  heroOverlayContent: {
+    padding: spacing.lg,
+    paddingBottom: spacing.md,
+    justifyContent: 'flex-end',
+    minHeight: 460,
+  },
+  heroEyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
   },
   heroEyebrow: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: colors.gold,
-    letterSpacing: 1.5,
-    marginBottom: 4,
-  },
-  heroTitle: {
-    fontFamily: typography.fontFamilyDisplay,
-    fontSize: 26,
-    fontWeight: '900',
-    color: colors.textPrimary,
     letterSpacing: 2,
-    textAlign: 'right',
-    lineHeight: 32,
-    textShadowColor: 'rgba(0,0,0,0.9)',
+    textTransform: 'uppercase',
+  },
+  heroEyebrowLine: {
+    width: 36,
+    height: 1.5,
+    backgroundColor: colors.gold,
+  },
+  heroTitleWhite: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 28,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 2,
+    lineHeight: 34,
+    textShadowColor: 'rgba(0,0,0,0.8)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 6,
   },
-  heroSub: {
-    fontSize: 11,
-    color: '#D4A373',
-    textAlign: 'right',
-    marginTop: 4,
-    maxWidth: 180,
+  heroTitleGold: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 26,
+    fontWeight: '900',
+    color: '#D8B168',
+    letterSpacing: 2,
+    lineHeight: 32,
+    marginBottom: spacing.sm,
+    textShadowColor: 'rgba(0,0,0,0.8)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
   },
-  heroDivider: {
-    width: 65,
-    height: 2,
-    backgroundColor: colors.gold,
-    marginVertical: spacing.md,
+  heroDescription: {
+    fontSize: 13,
+    color: '#E8DED3',
+    lineHeight: 19,
+    marginBottom: spacing.md,
+    maxWidth: 320,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  heroAccentBadge: {
+    fontSize: 11,
+    color: colors.goldLight,
+    fontStyle: 'italic',
+    marginBottom: spacing.md,
   },
   heroCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
     backgroundColor: colors.gold,
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.pill,
+    borderRadius: borderRadius.sm,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 5,
     elevation: 4,
+    marginBottom: spacing.lg,
   },
   heroCtaText: {
-    fontSize: typography.fontSizes.xs,
+    fontSize: 12,
     fontWeight: '900',
     color: colors.textInverse,
     letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
+  heroControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.xs,
+  },
+  heroSlideCounter: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+  },
+  heroDotsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  heroDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: colors.gold,
+    backgroundColor: 'transparent',
+  },
+  heroDotActive: {
+    backgroundColor: colors.gold,
+    width: 20,
+  },
+
+  // Headings
   headingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -449,6 +578,14 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.goldMuted,
   },
+  sectionEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 2,
+    marginBottom: 2,
+    textTransform: 'uppercase',
+  },
   sectionHeading: {
     fontFamily: typography.fontFamilyDisplay,
     fontSize: typography.fontSizes.md,
@@ -458,76 +595,191 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.md,
     textAlign: 'center',
   },
-  collectionGrid: {
+
+  // 2. 3x2 Collection Grid
+  collectionGrid3x2: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: GRID_GAP,
     justifyContent: 'space-between',
   },
-  gridItem: {
-    width: '48%',
-    height: 100,
-    backgroundColor: colors.surfaceElevated,
+  gridCard3x2: {
+    width: GRID_CARD_WIDTH,
+    height: 98,
+    borderRadius: borderRadius.sm,
+    overflow: 'hidden',
+    position: 'relative',
+    borderWidth: 1,
+    borderColor: 'rgba(216, 177, 104, 0.25)',
+    backgroundColor: '#1E1813',
+  },
+  gridCardImage: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  gridCardOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 11, 8, 0.52)',
+  },
+  gridCardContent: {
+    ...StyleSheet.absoluteFillObject,
+    padding: 6,
+    justifyContent: 'space-between',
+  },
+  gridCardTitle: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    textShadowColor: 'rgba(0,0,0,0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+
+  // 3. Heritage Story Card
+  heritageCard: {
+    marginTop: spacing.xl,
+    backgroundColor: '#1C1611',
     borderRadius: borderRadius.md,
     borderWidth: 1.5,
     borderColor: '#3D2F24',
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.xs,
     overflow: 'hidden',
   },
-  gridImageCol: {
-    width: '45%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
+  heritageParchmentHeader: {
+    padding: spacing.lg,
   },
-  gridImage: {
-    width: '100%',
-    height: '85%',
-  },
-  gridTitleCol: {
-    flex: 1,
-    paddingLeft: 4,
-    justifyContent: 'center',
-  },
-  gridTitle: {
-    fontFamily: typography.fontFamilyDisplay,
-    fontSize: 15,
+  heritageEyebrow: {
+    fontSize: 10,
     fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 2,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+  },
+  heritageHeadline: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 18,
+    fontWeight: '900',
     color: colors.textPrimary,
     letterSpacing: 1.5,
-    lineHeight: 18,
+    lineHeight: 24,
+    marginBottom: spacing.sm,
   },
-  pillsRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginTop: spacing.md,
+  heritageBody: {
+    fontSize: 13,
+    color: '#D8C9BB',
+    lineHeight: 20,
+    marginBottom: spacing.md,
   },
-  pillBtn: {
-    flex: 1,
+  storyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.pill,
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
-    paddingVertical: 12,
+    gap: 6,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: colors.gold,
+    borderRadius: borderRadius.sm,
+    paddingVertical: 8,
     paddingHorizontal: spacing.md,
   },
-  pillLeft: {
+  storyBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.gold,
+    letterSpacing: 1,
+  },
+  polaroidContainer: {
+    padding: spacing.md,
+    alignItems: 'center',
+    backgroundColor: '#16110D',
+  },
+  polaroidFrame: {
+    backgroundColor: '#F3EAD9',
+    padding: 8,
+    paddingBottom: 14,
+    borderRadius: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 5,
+    width: '92%',
+    transform: [{ rotate: '-1.5deg' }],
+  },
+  polaroidImage: {
+    width: '100%',
+    height: 180,
+    borderRadius: 2,
+  },
+  polaroidCaption: {
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: '#4A3728',
+    textAlign: 'center',
+    marginTop: 8,
+    fontWeight: '600',
+  },
+
+  // 4. Gathering Card
+  gatheringCard: {
+    marginTop: spacing.xl,
+    borderRadius: borderRadius.md,
+    overflow: 'hidden',
+    position: 'relative',
+    height: 240,
+    borderWidth: 1.5,
+    borderColor: '#3D2F24',
+    backgroundColor: '#120E0B',
+  },
+  gatheringImage: {
+    width: '100%',
+    height: '100%',
+  },
+  gatheringOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 11, 8, 0.62)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  gatheringHeadline: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 18,
+    fontWeight: '900',
+    color: colors.goldLight,
+    letterSpacing: 1.5,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  gatheringSub: {
+    fontSize: 12,
+    color: '#E8DED3',
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 300,
+    marginBottom: spacing.md,
+  },
+  gatheringCta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    backgroundColor: colors.gold,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.lg,
+    borderRadius: borderRadius.sm,
   },
-  pillText: {
-    fontFamily: typography.fontFamilyDisplay,
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    letterSpacing: 1.5,
+  gatheringCtaText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: colors.textInverse,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
+
+  // 5. Products Grid
   loadingBox: {
     padding: spacing.lg,
     alignItems: 'center',
@@ -548,80 +800,8 @@ const styles = StyleSheet.create({
     width: '48%',
     marginBottom: spacing.xs,
   },
-  heritageCard: {
-    marginTop: spacing.xl,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.md,
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
-    overflow: 'hidden',
-    paddingBottom: spacing.md,
-  },
-  heritageImage: {
-    width: '100%',
-    height: 190,
-  },
-  heritageContent: {
-    padding: spacing.md,
-    alignItems: 'center',
-  },
-  heritageHeadline: {
-    fontFamily: typography.fontFamilyDisplay,
-    fontSize: 16,
-    fontWeight: '900',
-    color: colors.gold,
-    letterSpacing: 1.5,
-    textAlign: 'center',
-  },
-  heritageCaption: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    fontStyle: 'italic',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  heritageBody: {
-    fontSize: 13,
-    color: colors.textPrimary,
-    lineHeight: 20,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  gatheringCard: {
-    marginTop: spacing.xl,
-    borderRadius: borderRadius.md,
-    overflow: 'hidden',
-    position: 'relative',
-    height: 190,
-    borderWidth: 1.5,
-    borderColor: '#3D2F24',
-  },
-  gatheringImage: {
-    width: '100%',
-    height: '100%',
-  },
-  gatheringOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(18, 14, 11, 0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.lg,
-  },
-  gatheringHeadline: {
-    fontFamily: typography.fontFamilyDisplay,
-    fontSize: 16,
-    fontWeight: '900',
-    color: colors.goldLight,
-    letterSpacing: 1.5,
-    textAlign: 'center',
-  },
-  gatheringSub: {
-    fontSize: 12,
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    lineHeight: 18,
-  },
+
+  // 6. Store Showcase
   storeFeatureCard: {
     marginTop: spacing.xl,
     backgroundColor: colors.surfaceElevated,
@@ -642,6 +822,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.gold,
     letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   storeFeatureTitle: {
     fontFamily: typography.fontFamilyDisplay,
@@ -651,16 +832,25 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     marginTop: 2,
   },
-  storeFeatureAddress: {
+  storeFeatureBody: {
     fontSize: 13,
-    color: colors.textPrimary,
-    marginTop: 4,
+    color: '#D8C9BB',
+    lineHeight: 18,
+    marginTop: 6,
+    marginBottom: spacing.sm,
   },
-  storeFeatureHours: {
+  storeDetailsList: {
+    gap: 6,
+    marginVertical: spacing.sm,
+  },
+  storeDetailItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  storeDetailText: {
     fontSize: 12,
-    color: colors.goldLight,
-    marginTop: 3,
-    fontWeight: '600',
+    color: colors.textPrimary,
   },
   storeBtnRow: {
     flexDirection: 'row',
@@ -701,6 +891,8 @@ const styles = StyleSheet.create({
     color: colors.gold,
     letterSpacing: 0.8,
   },
+
+  // 7. Newsletter
   newsletterCard: {
     marginTop: spacing.xl,
     backgroundColor: colors.surfaceElevated,
@@ -778,6 +970,8 @@ const styles = StyleSheet.create({
     color: colors.textInverse,
     letterSpacing: 1,
   },
+
+  // 8. Custom Footer (Preserved Intact)
   appFooter: {
     marginTop: spacing.xxl,
     paddingTop: spacing.lg,
