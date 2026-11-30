@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, View, Text, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { ProviderStateProvider } from './src/context/ProviderContext';
@@ -40,6 +40,20 @@ class ErrorBoundary extends React.Component<
 }
 
 export default function App() {
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const fontId = 'google-fonts-anton-montserrat';
+      if (!document.getElementById(fontId)) {
+        const link = document.createElement('link');
+        link.id = fontId;
+        link.rel = 'stylesheet';
+        link.href =
+          'https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap';
+        document.head.appendChild(link);
+      }
+    }
+  }, []);
+
   return (
     <ErrorBoundary>
       <ProviderStateProvider>

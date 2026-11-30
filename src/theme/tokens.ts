@@ -45,11 +45,13 @@ export const colors = {
 
 export const typography = {
   fontFamilyDisplay: Platform.select({
-    ios: 'Georgia',
-    android: 'serif',
-    default: 'Georgia, "Times New Roman", serif',
+    web: "'Anton', 'Bottle Anton', Impact, 'Arial Narrow', sans-serif",
+    ios: 'Impact',
+    android: 'sans-serif-condensed',
+    default: 'Impact, sans-serif',
   }),
   fontFamilyBody: Platform.select({
+    web: "'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     ios: 'System',
     android: 'Roboto',
     default: 'system-ui, -apple-system, sans-serif',
