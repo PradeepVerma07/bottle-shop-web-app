@@ -74,7 +74,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           <View style={styles.listFooter}>
             <View style={styles.priceContainer}>
-              <Text style={styles.priceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
+              <Text style={styles.listPriceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
               {isSale && (
                 <Text style={styles.comparePriceText}>
                   ${parseFloat(compareAmount!).toFixed(2)}
@@ -295,6 +295,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 6,
     paddingRight: spacing.md,
+  },
+  listPriceText: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: colors.gold,
   },
   listHeartBtn: {
     padding: spacing.xs,
