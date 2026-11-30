@@ -61,12 +61,17 @@ export interface BrandConfig {
   storeShowcase: {
     eyebrow: string;
     headline: string;
+    headlineMain: string;
+    headlineAccent: string;
     body: string;
     location: string;
     hours: string;
+    hoursLine1: string;
+    hoursLine2: string;
     phone: string;
     phoneDial: string;
     ctaText: string;
+    woodBackgroundUrl: string;
     imageUrl: string;
   };
 }
@@ -229,12 +234,18 @@ export const BRAND_CONFIG: BrandConfig = {
   storeShowcase: {
     eyebrow: 'VISIT THE STORE',
     headline: 'GOOD DRINKS. GREAT PEOPLE.',
+    headlineMain: 'GOOD DRINKS.',
+    headlineAccent: 'GREAT PEOPLE.',
     body: "Come in and explore our curated selection of wines, spirits, beers and more. We're always here to help you find the right bottle for any occasion.",
     location: 'Longmeadow, MA',
     hours: 'Mon – Sat 9AM – 9PM · Sun 10AM – 6PM',
-    phone: '(413) 384-2154',
-    phoneDial: '+14133842154',
+    hoursLine1: 'Mon – Sat  9AM – 9PM',
+    hoursLine2: 'Sun  10AM – 6PM',
+    phone: '(413) 555–0123',
+    phoneDial: '+14135550123',
     ctaText: 'GET DIRECTIONS',
+    woodBackgroundUrl:
+      'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-wood.png?v=7359913064627426541795086172',
     imageUrl:
       'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-store.png?v=149653049372403487461795086171',
   },

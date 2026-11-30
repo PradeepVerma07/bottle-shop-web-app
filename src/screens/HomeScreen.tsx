@@ -332,63 +332,98 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </View>
 
-      {/* 8. VISIT OUR STORE SHOWCASE (bs-store from live Shopify store theme) */}
+      {/* 8. VISIT OUR STORE SHOWCASE (bs-store split layout matching Shopify 1:1) */}
       <View style={styles.storeFeatureCard}>
-        <Image
-          source={{ uri: BRAND_CONFIG.storeShowcase.imageUrl }}
-          style={styles.storePhoto}
-          resizeMode="cover"
-        />
-        <View style={styles.storeFeatureContent}>
-          <Text style={styles.storeFeatureEyebrow}>
-            {BRAND_CONFIG.storeShowcase.eyebrow}
-          </Text>
-          <Text style={styles.storeFeatureTitle}>
-            {BRAND_CONFIG.storeShowcase.headline}
-          </Text>
-          <Text style={styles.storeFeatureBody}>
-            {BRAND_CONFIG.storeShowcase.body}
-          </Text>
+        {/* Left Panel: Authentic Wood Planks with Store Details */}
+        <View style={styles.storeLeftPanel}>
+          <Image
+            source={{ uri: BRAND_CONFIG.storeShowcase.woodBackgroundUrl }}
+            style={styles.storeWoodBg}
+            resizeMode="cover"
+          />
+          <View style={styles.storeWoodOverlay} />
 
-          <View style={styles.storeDetailsList}>
-            <View style={styles.storeDetailItem}>
-              <Ionicons name="location-outline" size={16} color={colors.gold} />
-              <Text style={styles.storeDetailText}>{BRAND_CONFIG.storeShowcase.location}</Text>
+          <View style={styles.storeContentContainer}>
+            {/* Eyebrow with horizontal accent line */}
+            <View style={styles.storeEyebrowRow}>
+              <Text style={styles.storeFeatureEyebrow}>
+                {BRAND_CONFIG.storeShowcase.eyebrow}
+              </Text>
+              <View style={styles.storeEyebrowLine} />
             </View>
-            <View style={styles.storeDetailItem}>
-              <Ionicons name="time-outline" size={16} color={colors.gold} />
-              <Text style={styles.storeDetailText}>{BRAND_CONFIG.storeShowcase.hours}</Text>
-            </View>
-            <View style={styles.storeDetailItem}>
-              <Ionicons name="call-outline" size={16} color={colors.gold} />
-              <Text style={styles.storeDetailText}>{BRAND_CONFIG.storeShowcase.phone}</Text>
-            </View>
-          </View>
 
-          <View style={styles.storeBtnRow}>
+            {/* Split Anton Headings: Cream / Gold */}
+            <Text style={styles.storeHeadingMain}>
+              {BRAND_CONFIG.storeShowcase.headlineMain}
+            </Text>
+            <Text style={styles.storeHeadingAccent}>
+              {BRAND_CONFIG.storeShowcase.headlineAccent}
+            </Text>
+
+            {/* Body */}
+            <Text style={styles.storeFeatureBody}>
+              {BRAND_CONFIG.storeShowcase.body}
+            </Text>
+
+            {/* Details with Circular Outline Badges */}
+            <View style={styles.storeDetailsList}>
+              <View style={styles.storeDetailItem}>
+                <View style={styles.storeDetailIconCircle}>
+                  <Ionicons name="location-outline" size={10} color="#D6AD74" />
+                </View>
+                <Text style={styles.storeDetailText}>
+                  {BRAND_CONFIG.storeShowcase.location}
+                </Text>
+              </View>
+
+              <View style={styles.storeDetailItem}>
+                <View style={styles.storeDetailIconCircle}>
+                  <Ionicons name="time-outline" size={10} color="#D6AD74" />
+                </View>
+                <View>
+                  <Text style={styles.storeDetailText}>
+                    {BRAND_CONFIG.storeShowcase.hoursLine1}
+                  </Text>
+                  <Text style={styles.storeDetailText}>
+                    {BRAND_CONFIG.storeShowcase.hoursLine2}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.storeDetailItem}>
+                <View style={styles.storeDetailIconCircle}>
+                  <Ionicons name="call-outline" size={10} color="#D6AD74" />
+                </View>
+                <Text style={styles.storeDetailText}>
+                  {BRAND_CONFIG.storeShowcase.phone}
+                </Text>
+              </View>
+            </View>
+
+            {/* Single Directions Button */}
             <TouchableOpacity
-              style={styles.storePrimaryBtn}
+              style={styles.storeDirectionsBtn}
               onPress={() => {
                 const q = encodeURIComponent('The Bottle Shop, 923 Shaker Road, Longmeadow, MA 01106');
                 Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
               }}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
-              <Ionicons name="navigate" size={15} color={colors.textInverse} />
-              <Text style={styles.storePrimaryBtnText}>
+              <Text style={styles.storeDirectionsBtnText}>
                 {BRAND_CONFIG.storeShowcase.ctaText}
               </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.storeSecondaryBtn}
-              onPress={() => Linking.openURL(`tel:${BRAND_CONFIG.storeShowcase.phoneDial}`)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="call-outline" size={15} color={colors.gold} />
-              <Text style={styles.storeSecondaryBtnText}>CALL STORE</Text>
+              <Ionicons name="arrow-forward" size={12} color="#15120E" />
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* Right Panel: Sipping Station Store Interior Photo */}
+        <View style={styles.storeRightPanel}>
+          <Image
+            source={{ uri: BRAND_CONFIG.storeShowcase.imageUrl }}
+            style={styles.storePhoto}
+            resizeMode="cover"
+          />
         </View>
       </View>
 
@@ -884,96 +919,131 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
 
-  // 6. Store Showcase (Full bleed matching Shopify)
+  // 6. Store Showcase (Side-by-side split layout matching Shopify 1:1)
   storeFeatureCard: {
     width: '100%',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 0,
-    overflow: 'hidden',
-    borderWidth: 0,
+    flexDirection: 'row',
+    backgroundColor: '#15120E',
     borderTopWidth: 1,
     borderTopColor: 'rgba(189, 162, 118, 0.22)',
+    overflow: 'hidden',
+    minHeight: 345,
   },
-  storePhoto: {
+  storeLeftPanel: {
+    width: '42%',
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  storeWoodBg: {
+    ...StyleSheet.absoluteFillObject,
     width: '100%',
-    height: 200,
+    height: '100%',
   },
-  storeFeatureContent: {
-    padding: 16,
+  storeWoodOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(21, 18, 14, 0.2)',
+  },
+  storeContentContainer: {
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    justifyContent: 'space-between',
+    flex: 1,
+    zIndex: 2,
+  },
+  storeEyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
   },
   storeFeatureEyebrow: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 2,
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#D6AD74',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  storeFeatureTitle: {
+  storeEyebrowLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#D6AD74',
+    opacity: 0.65,
+  },
+  storeHeadingMain: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: 1.5,
-    marginTop: 2,
+    fontSize: 19,
+    fontWeight: '400',
+    color: '#F4EBD9',
+    letterSpacing: 0.5,
+    lineHeight: 21,
+    textTransform: 'uppercase',
+  },
+  storeHeadingAccent: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 19,
+    fontWeight: '400',
+    color: '#D6AD74',
+    letterSpacing: 0.5,
+    lineHeight: 21,
+    textTransform: 'uppercase',
+    marginBottom: 6,
   },
   storeFeatureBody: {
-    fontSize: 13,
-    color: '#D8C9BB',
-    lineHeight: 18,
-    marginTop: 6,
-    marginBottom: spacing.sm,
+    fontSize: 9.5,
+    color: '#F4EBD9',
+    opacity: 0.9,
+    lineHeight: 13.5,
+    marginBottom: 8,
   },
   storeDetailsList: {
     gap: 6,
-    marginVertical: spacing.sm,
+    marginBottom: 10,
   },
   storeDetailItem: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 5,
+  },
+  storeDetailIconCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#D6AD74',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    marginTop: 1,
   },
   storeDetailText: {
-    fontSize: 12,
-    color: colors.textPrimary,
+    fontSize: 9,
+    color: '#F4EBD9',
+    lineHeight: 12.5,
   },
-  storeBtnRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  storePrimaryBtn: {
-    flex: 1,
+  storeDirectionsBtn: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.gold,
-    paddingVertical: 10,
-    borderRadius: borderRadius.sm,
-    gap: 6,
+    backgroundColor: '#D6AD74',
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+    borderRadius: 4,
+    gap: 4,
   },
-  storePrimaryBtnText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: colors.textInverse,
-    letterSpacing: 0.8,
-  },
-  storeSecondaryBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    paddingVertical: 10,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: colors.goldMuted,
-    gap: 6,
-  },
-  storeSecondaryBtnText: {
-    fontSize: 11,
+  storeDirectionsBtnText: {
+    fontSize: 9,
     fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 0.8,
+    color: '#15120E',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  storeRightPanel: {
+    width: '58%',
+    height: '100%',
+  },
+  storePhoto: {
+    width: '100%',
+    height: '100%',
   },
 
   // 7. Newsletter (Full bleed matching Shopify)
