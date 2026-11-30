@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Alert,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
@@ -22,12 +22,12 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   onNavigateToOrderHistory,
 }) => {
   const { isDemo, toggleDemoMode } = useProviderState();
+  const [addressesModalVisible, setAddressesModalVisible] = useState(false);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
+  const [signOutModalVisible, setSignOutModalVisible] = useState(false);
 
   const handleSignOut = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out of The Bottle Shop?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => {} },
-    ]);
+    setSignOutModalVisible(true);
   };
 
   return (
@@ -69,12 +69,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
         {/* 2. Saved Addresses */}
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={() =>
-            Alert.alert(
-              'Saved Addresses',
-              'Primary Address:\n923 Shaker Road\nLongmeadow, MA 01106'
-            )
-          }
+          onPress={() => setAddressesModalVisible(true)}
           activeOpacity={0.8}
         >
           <View style={styles.menuLeft}>
@@ -87,12 +82,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
         {/* 3. Profile Details */}
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={() =>
-            Alert.alert(
-              'Profile Details',
-              'Name: Bottle Shop Patron\nPhone: (413) 567-0000\nAge: 21+ Verified'
-            )
-          }
+          onPress={() => setProfileModalVisible(true)}
           activeOpacity={0.8}
         >
           <View style={styles.menuLeft}>
@@ -152,6 +142,133 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
       </View>
 
       <View style={{ height: 24 }} />
+
+      {/* Saved Addresses Modal */}
+      <Modal
+        visible={addressesModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAddressesModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>SAVED ADDRESSES</Text>
+              <TouchableOpacity onPress={() => setAddressesModalVisible(false)}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.addressCard}>
+              <View style={styles.addressBadgeRow}>
+                <Text style={styles.addressLabel}>PRIMARY ADDRESS</Text>
+                <View style={styles.defaultBadge}>
+                  <Text style={styles.defaultBadgeText}>DEFAULT</Text>
+                </View>
+              </View>
+              <Text style={styles.addressName}>Bottle Shop Patron</Text>
+              <Text style={styles.addressLine}>923 Shaker Road</Text>
+              <Text style={styles.addressLine}>Longmeadow, MA 01106</Text>
+              <Text style={styles.addressPhone}>Phone: (413) 384-2154</Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.modalActionBtn}
+              onPress={() => setAddressesModalVisible(false)}
+            >
+              <Text style={styles.modalActionBtnText}>DONE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Profile Details Modal */}
+      <Modal
+        visible={profileModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setProfileModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>PROFILE DETAILS</Text>
+              <TouchableOpacity onPress={() => setProfileModalVisible(false)}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.profileRow}>
+              <Text style={styles.profileField}>Name</Text>
+              <Text style={styles.profileValue}>Bottle Shop Patron</Text>
+            </View>
+            <View style={styles.profileRow}>
+              <Text style={styles.profileField}>Email</Text>
+              <Text style={styles.profileValue}>patron@bottleshop.example.com</Text>
+            </View>
+            <View style={styles.profileRow}>
+              <Text style={styles.profileField}>Phone</Text>
+              <Text style={styles.profileValue}>(413) 384-2154</Text>
+            </View>
+            <View style={styles.profileRow}>
+              <Text style={styles.profileField}>Membership</Text>
+              <Text style={styles.profileValue}>Patron Member · Est. 2024</Text>
+            </View>
+            <View style={styles.profileRow}>
+              <Text style={styles.profileField}>Age Verification</Text>
+              <View style={styles.verifiedRow}>
+                <Ionicons name="shield-checkmark" size={16} color="#48BB78" />
+                <Text style={styles.verifiedText}>21+ Verified</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.modalActionBtn}
+              onPress={() => setProfileModalVisible(false)}
+            >
+              <Text style={styles.modalActionBtnText}>CLOSE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Sign Out Confirmation Modal */}
+      <Modal
+        visible={signOutModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSignOutModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalSheet, { paddingBottom: spacing.lg }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>SIGN OUT</Text>
+              <TouchableOpacity onPress={() => setSignOutModalVisible(false)}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.signOutText}>
+              Are you sure you want to sign out of The Bottle Shop?
+            </Text>
+
+            <View style={styles.signOutBtnRow}>
+              <TouchableOpacity
+                style={styles.signOutCancelBtn}
+                onPress={() => setSignOutModalVisible(false)}
+              >
+                <Text style={styles.signOutCancelText}>CANCEL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.signOutConfirmBtn}
+                onPress={() => setSignOutModalVisible(false)}
+              >
+                <Text style={styles.signOutConfirmText}>SIGN OUT</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -342,5 +459,158 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: colors.surfaceElevated,
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    padding: spacing.lg,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: spacing.md,
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+  },
+  addressCard: {
+    backgroundColor: colors.parchment,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.parchmentBorder,
+    marginBottom: spacing.md,
+  },
+  addressBadgeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  addressLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.goldDark,
+    letterSpacing: 1,
+  },
+  defaultBadge: {
+    backgroundColor: '#386341',
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: borderRadius.pill,
+  },
+  defaultBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#FFF',
+  },
+  addressName: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.parchmentText,
+    marginBottom: 2,
+  },
+  addressLine: {
+    fontSize: 13,
+    color: '#55473B',
+    lineHeight: 18,
+  },
+  addressPhone: {
+    fontSize: 12,
+    color: '#7A6D61',
+    marginTop: 4,
+  },
+  modalActionBtn: {
+    backgroundColor: colors.gold,
+    paddingVertical: 12,
+    borderRadius: borderRadius.sm,
+    alignItems: 'center',
+    marginTop: spacing.sm,
+  },
+  modalActionBtnText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: colors.textInverse,
+    letterSpacing: 1,
+  },
+  profileRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+  },
+  profileField: {
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  profileValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  verifiedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  verifiedText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#48BB78',
+  },
+  signOutText: {
+    fontSize: 15,
+    color: colors.textPrimary,
+    lineHeight: 22,
+    marginVertical: spacing.md,
+  },
+  signOutBtnRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.sm,
+  },
+  signOutCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: borderRadius.sm,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  signOutCancelText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.textSecondary,
+    letterSpacing: 1,
+  },
+  signOutConfirmBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: borderRadius.sm,
+    alignItems: 'center',
+    backgroundColor: '#9B2C2C',
+  },
+  signOutConfirmText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#FFF',
+    letterSpacing: 1,
   },
 });

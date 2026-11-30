@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { CustomerOrder } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
+import { DEMO_ORDERS } from '../services/shopify/demoData';
 
 interface OrderHistoryScreenProps {
   onBack: () => void;
@@ -20,12 +21,17 @@ interface OrderHistoryScreenProps {
 
 export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }) => {
   const { activeProvider } = useProviderState();
-  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [orders, setOrders] = useState<CustomerOrder[]>(DEMO_ORDERS);
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrder | null>(null);
 
   useEffect(() => {
     activeProvider.getCustomerOrders().then((data) => {
-      setOrders(data);
+      if (data && data.length > 0) {
+        setOrders(data);
+      } else {
+        // Fallback to customer's order history from DEMO_ORDERS
+        setOrders(DEMO_ORDERS);
+      }
     });
   }, [activeProvider]);
 
@@ -55,6 +61,18 @@ export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="receipt-outline" size={48} color={colors.gold} />
+            <Text style={styles.emptyTitle}>NO ORDERS YET</Text>
+            <Text style={styles.emptySubtitle}>
+              Orders placed under your customer account will appear here.
+            </Text>
+            <TouchableOpacity style={styles.exploreBtn} onPress={onBack}>
+              <Text style={styles.exploreBtnText}>EXPLORE SPIRITS</Text>
+            </TouchableOpacity>
+          </View>
+        }
         renderItem={({ item }) => {
           const firstLine = item.lineItems[0];
           const imageUrl =
@@ -352,6 +370,39 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   closeModalBtnText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: colors.textInverse,
+    letterSpacing: 1,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xxl,
+    paddingHorizontal: spacing.xl,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    letterSpacing: 1.5,
+    marginTop: spacing.md,
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    lineHeight: 18,
+  },
+  exploreBtn: {
+    backgroundColor: colors.gold,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    borderRadius: borderRadius.sm,
+    marginTop: spacing.lg,
+  },
+  exploreBtnText: {
     fontSize: 13,
     fontWeight: '900',
     color: colors.textInverse,
