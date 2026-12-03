@@ -8,11 +8,13 @@ import {
   TouchableOpacity,
   Modal,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { CustomerOrder } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
+import { useAuth } from '../context/AuthContext';
 import { DEMO_ORDERS } from '../services/shopify/demoData';
 
 interface OrderHistoryScreenProps {
@@ -20,20 +22,44 @@ interface OrderHistoryScreenProps {
 }
 
 export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }) => {
-  const { activeProvider } = useProviderState();
-  const [orders, setOrders] = useState<CustomerOrder[]>(DEMO_ORDERS);
+  const { activeProvider, isDemo } = useProviderState();
+  const { session } = useAuth();
+  const [orders, setOrders] = useState<CustomerOrder[]>(isDemo ? DEMO_ORDERS : []);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrder | null>(null);
 
   useEffect(() => {
-    activeProvider.getCustomerOrders().then((data) => {
-      if (data && data.length > 0) {
-        setOrders(data);
-      } else {
-        // Fallback to customer's order history from DEMO_ORDERS
-        setOrders(DEMO_ORDERS);
-      }
-    });
-  }, [activeProvider]);
+    let isMounted = true;
+    if (isDemo) {
+      setOrders(DEMO_ORDERS);
+      return;
+    }
+
+    if (!session?.accessToken) {
+      setOrders([]);
+      return;
+    }
+
+    setIsLoading(true);
+    activeProvider
+      .getCustomerOrders(session.accessToken, session.authMethod)
+      .then((data) => {
+        if (isMounted) {
+          setOrders(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch((err) => {
+        console.warn('Failed to load Shopify orders:', err);
+        if (isMounted) setOrders([]);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeProvider, isDemo, session]);
 
   return (
     <View style={styles.container}>
@@ -56,6 +82,12 @@ export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }
       </View>
 
       {/* Orders List */}
+      {isLoading ? (
+        <View style={styles.emptyContainer}>
+          <ActivityIndicator size="large" color={colors.gold} />
+          <Text style={styles.emptySubtitle}>Loading your Shopify order history...</Text>
+        </View>
+      ) : (
       <FlatList
         data={orders}
         keyExtractor={(item) => item.id}
@@ -69,7 +101,7 @@ export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }
               Orders placed under your customer account will appear here.
             </Text>
             <TouchableOpacity style={styles.exploreBtn} onPress={onBack}>
-              <Text style={styles.exploreBtnText}>EXPLORE SPIRITS</Text>
+              <Text style={styles.exploreBtnText}>BACK TO ACCOUNT</Text>
             </TouchableOpacity>
           </View>
         }
@@ -119,6 +151,7 @@ export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }
           );
         }}
       />
+      )}
 
       {/* Order Details Modal */}
       {selectedOrder && (

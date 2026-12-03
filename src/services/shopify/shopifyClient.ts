@@ -5,11 +5,18 @@ import {
   Cart,
   CustomerProfile,
   CustomerOrder,
+  CustomerAuthMethod,
   CatalogFilterState,
 } from '../../types/shopify';
 import { ENV } from '../../config/env';
 import { filterEligibleProducts } from '../catalogEligibility';
 import { parseCustomRating } from '../ratingService';
+import {
+  fetchCustomerAccountOrders,
+  fetchCustomerAccountProfile,
+  fetchStorefrontCustomerOrders,
+  fetchStorefrontCustomerProfile,
+} from './customerAuth';
 
 export class ShopifyStorefrontProvider implements CatalogProvider {
   public readonly isDemo = false;
@@ -810,13 +817,25 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
     return this.mapShopifyCart(data.cartLinesRemove.cart);
   }
 
-  async getCustomerProfile(token?: string): Promise<CustomerProfile | null> {
+  async getCustomerProfile(
+    token?: string,
+    authMethod: CustomerAuthMethod = 'customer-account-api'
+  ): Promise<CustomerProfile | null> {
     if (!token) return null;
-    return null;
+    if (authMethod === 'storefront') {
+      return fetchStorefrontCustomerProfile(token);
+    }
+    return fetchCustomerAccountProfile(token);
   }
 
-  async getCustomerOrders(token?: string): Promise<CustomerOrder[]> {
+  async getCustomerOrders(
+    token?: string,
+    authMethod: CustomerAuthMethod = 'customer-account-api'
+  ): Promise<CustomerOrder[]> {
     if (!token) return [];
-    return [];
+    if (authMethod === 'storefront') {
+      return fetchStorefrontCustomerOrders(token);
+    }
+    return fetchCustomerAccountOrders(token);
   }
 }

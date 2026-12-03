@@ -291,11 +291,11 @@ export class DemoCatalogProvider implements CatalogProvider {
     return this.recalculateCart();
   }
 
-  async getCustomerProfile(token?: string): Promise<CustomerProfile | null> {
+  async getCustomerProfile(_token?: string, _authMethod?: any): Promise<CustomerProfile | null> {
     return DEMO_CUSTOMER_PROFILE;
   }
 
-  async getCustomerOrders(token?: string): Promise<CustomerOrder[]> {
+  async getCustomerOrders(_token?: string, _authMethod?: any): Promise<CustomerOrder[]> {
     return DEMO_ORDERS;
   }
 }

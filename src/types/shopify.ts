@@ -139,6 +139,18 @@ export interface CustomerOrder {
   lineItems: CustomerOrderLine[];
 }
 
+export interface CustomerAddress {
+  id: string;
+  name?: string | null;
+  address1?: string | null;
+  address2?: string | null;
+  city?: string | null;
+  provinceCode?: string | null;
+  zip?: string | null;
+  country?: string | null;
+  phone?: string | null;
+}
+
 export interface CustomerProfile {
   id: string;
   firstName: string;
@@ -146,6 +158,18 @@ export interface CustomerProfile {
   displayName: string;
   email: string;
   phone?: string | null;
+  defaultAddress?: CustomerAddress | null;
+  addresses?: CustomerAddress[];
+}
+
+export type CustomerAuthMethod = 'customer-account-api' | 'storefront' | 'demo';
+
+export interface ShopifyAuthSession {
+  authMethod: CustomerAuthMethod;
+  accessToken: string;
+  refreshToken?: string;
+  idToken?: string;
+  expiresAt: number;
 }
 
 export type ViewMode = 'grid' | 'list';

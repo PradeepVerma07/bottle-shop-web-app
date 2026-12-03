@@ -1,4 +1,12 @@
-import { Product, Collection, Cart, CartLine, CustomerProfile, CustomerOrder, CatalogFilterState } from '../../types/shopify';
+import {
+  Product,
+  Collection,
+  Cart,
+  CustomerProfile,
+  CustomerOrder,
+  CustomerAuthMethod,
+  CatalogFilterState,
+} from '../../types/shopify';
 
 export interface CatalogProvider {
   readonly isDemo: boolean;
@@ -16,6 +24,6 @@ export interface CatalogProvider {
   addLineToCart(cartId: string, variantId: string, quantity: number): Promise<Cart>;
   updateCartLine(cartId: string, lineId: string, quantity: number): Promise<Cart>;
   removeCartLine(cartId: string, lineId: string): Promise<Cart>;
-  getCustomerProfile(token?: string): Promise<CustomerProfile | null>;
-  getCustomerOrders(token?: string): Promise<CustomerOrder[]>;
+  getCustomerProfile(token?: string, authMethod?: CustomerAuthMethod): Promise<CustomerProfile | null>;
+  getCustomerOrders(token?: string, authMethod?: CustomerAuthMethod): Promise<CustomerOrder[]>;
 }
