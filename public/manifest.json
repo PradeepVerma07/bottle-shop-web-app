@@ -1,0 +1,26 @@
+{
+  "name": "The Bottle Shop",
+  "short_name": "Bottle Shop",
+  "description": "Fine Wines, Rare Spirits & Craft Brews — Longmeadow, MA",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "theme_color": "#15120E",
+  "background_color": "#15120E",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

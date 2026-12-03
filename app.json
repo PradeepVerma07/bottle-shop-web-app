@@ -1,17 +1,31 @@
 {
   "expo": {
-    "name": "bottle-shop-mobile",
+    "name": "The Bottle Shop",
     "slug": "bottle-shop-mobile",
+    "scheme": "bottleshop",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#15120E",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#15120E"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.thebottleshopma.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.thebottleshopma.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#15120E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,6 +33,12 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "name": "The Bottle Shop",
+      "shortName": "Bottle Shop",
+      "description": "Fine Wines, Rare Spirits & Craft Brews — Longmeadow, MA",
+      "themeColor": "#15120E",
+      "backgroundColor": "#15120E",
+      "display": "standalone",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
