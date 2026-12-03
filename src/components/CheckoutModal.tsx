@@ -1,9 +1,32 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, ActivityIndicator, Linking } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Linking,
+  Platform,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { useCart } from '../context/CartContext';
 import { useProviderState } from '../context/ProviderContext';
+import {
+  CheckoutCompletedPayload,
+  CheckoutErrorPayload,
+  useCheckoutSheet,
+} from '../services/checkoutSheet';
+
+function formatCheckoutOrderId(rawId?: string): string {
+  if (!rawId) {
+    return `BS-${Math.floor(1000 + Math.random() * 9000)}`;
+  }
+  const clean = rawId.includes('/') ? rawId.split('/').pop() || rawId : rawId;
+  return clean.replace(/^#/, '');
+}
 
 interface CheckoutModalProps {
   visible: boolean;
@@ -18,12 +41,88 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 }) => {
   const { cart, subtotal, clearCart, checkoutUrl } = useCart();
   const { isDemo } = useProviderState();
+  const checkoutSheet = useCheckoutSheet();
+
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [isSheetPresented, setIsSheetPresented] = useState<boolean>(false);
   const [completedOrderNumber, setCompletedOrderNumber] = useState<string | null>(null);
+  const [isSimulatedOrder, setIsSimulatedOrder] = useState<boolean>(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const presentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hasSoldOut = cart.lines.some(
     (l) => l.variant?.availableForSale === false || l.product?.availableForSale === false
   );
+
+  const isLiveCheckoutUrl = Boolean(
+    checkoutUrl &&
+      !checkoutUrl.includes('simulated') &&
+      /^https?:\/\//i.test(checkoutUrl)
+  );
+
+  const canUseNativeCheckoutSheet = Boolean(
+    checkoutSheet.isNativeSheetAvailable && !isDemo && isLiveCheckoutUrl
+  );
+
+  // Preload checkout and subscribe to native Checkout Sheet Kit lifecycle events
+  useEffect(() => {
+    if (!visible || !canUseNativeCheckoutSheet) {
+      return;
+    }
+
+    checkoutSheet.preload(checkoutUrl);
+
+    const completedSub = checkoutSheet.addEventListener(
+      'completed',
+      async (event?: CheckoutCompletedPayload) => {
+        const orderNumber = formatCheckoutOrderId(event?.orderDetails?.id);
+        setIsSheetPresented(false);
+        setIsProcessing(false);
+        setCheckoutError(null);
+        setIsSimulatedOrder(false);
+        setCompletedOrderNumber(orderNumber);
+        await clearCart();
+        onOrderCompleted?.(orderNumber);
+      }
+    );
+
+    const closeSub = checkoutSheet.addEventListener('close', () => {
+      setIsSheetPresented(false);
+      setIsProcessing(false);
+    });
+
+    const errorSub = checkoutSheet.addEventListener(
+      'error',
+      (error?: CheckoutErrorPayload) => {
+        setIsSheetPresented(false);
+        setIsProcessing(false);
+        setCheckoutError(
+          error?.message || 'Unable to complete Shopify checkout. Please try again.'
+        );
+      }
+    );
+
+    return () => {
+      completedSub?.remove();
+      closeSub?.remove();
+      errorSub?.remove();
+    };
+  }, [
+    visible,
+    canUseNativeCheckoutSheet,
+    checkoutUrl,
+    checkoutSheet,
+    clearCart,
+    onOrderCompleted,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (presentTimerRef.current) {
+        clearTimeout(presentTimerRef.current);
+      }
+    };
+  }, []);
 
   const estimatedTax = (parseFloat(subtotal) * 0.0625).toFixed(2); // Massachusetts state tax 6.25%
   const shippingCost = parseFloat(subtotal) >= 99 ? '0.00' : '9.99';
@@ -34,20 +133,49 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   ).toFixed(2);
 
   const handleOpenLiveShopifyCheckout = async () => {
-    if (checkoutUrl) {
-      try {
-        await Linking.openURL(checkoutUrl);
-      } catch (err) {
-        console.warn('Could not open Shopify checkout URL', err);
+    if (!checkoutUrl) {
+      setCheckoutError('Checkout URL is unavailable. Please try again.');
+      return;
+    }
+
+    setCheckoutError(null);
+
+    if (canUseNativeCheckoutSheet) {
+      setIsProcessing(true);
+      // Temporarily hide RN Modal on iOS so UIKit presents Shopify's native sheet cleanly
+      if (Platform.OS === 'ios') {
+        setIsSheetPresented(true);
+        presentTimerRef.current = setTimeout(() => {
+          const launched = checkoutSheet.present(checkoutUrl);
+          if (!launched) {
+            setIsSheetPresented(false);
+            setIsProcessing(false);
+          }
+        }, 150);
+      } else {
+        const launched = checkoutSheet.present(checkoutUrl);
+        if (!launched) {
+          setIsProcessing(false);
+        }
       }
+      return;
+    }
+
+    try {
+      await Linking.openURL(checkoutUrl);
+    } catch (err) {
+      console.warn('Could not open Shopify checkout URL', err);
+      setCheckoutError('Could not open Shopify checkout URL.');
     }
   };
 
   const handlePlaceSimulatedOrder = async () => {
+    setCheckoutError(null);
     setIsProcessing(true);
 
     setTimeout(async () => {
       const generatedOrderNum = `BS-${Math.floor(1000 + Math.random() * 9000)}`;
+      setIsSimulatedOrder(true);
       setCompletedOrderNumber(generatedOrderNum);
       setIsProcessing(false);
       await clearCart();
@@ -58,13 +186,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   const handleDismiss = () => {
+    if (presentTimerRef.current) {
+      clearTimeout(presentTimerRef.current);
+      presentTimerRef.current = null;
+    }
+    setIsSheetPresented(false);
+    setIsProcessing(false);
+    setCheckoutError(null);
+    setIsSimulatedOrder(false);
     setCompletedOrderNumber(null);
     onClose();
   };
 
   return (
     <Modal
-      visible={visible}
+      visible={visible && !isSheetPresented}
       transparent
       animationType="slide"
       onRequestClose={handleDismiss}
@@ -87,7 +223,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
               <View style={styles.demoNotice}>
                 <Text style={styles.demoNoticeText}>
-                  • Safe simulated order completed without real credit card charge.
+                  {isSimulatedOrder
+                    ? '• Safe simulated order completed without real credit card charge.'
+                    : '• Order securely processed via in-app Shopify Checkout.'}
                 </Text>
               </View>
 
@@ -183,7 +321,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       Shopify 256-Bit SSL Encrypted Checkout
                     </Text>
                     <Text style={styles.disclaimerText}>
-                      Payment details, applicable taxes, shipping, and age verification are securely processed by Shopify on eazf8k-q9.myshopify.com.
+                      {canUseNativeCheckoutSheet
+                        ? 'Payment details, applicable taxes, shipping, and age verification open directly in-app via Shopify Checkout Sheet Kit.'
+                        : 'Payment details, applicable taxes, shipping, and age verification are securely processed by Shopify on eazf8k-q9.myshopify.com.'}
                     </Text>
                   </View>
                 </View>
@@ -196,6 +336,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <Text style={styles.soldOutModalAlertText}>
                       Some items are out of stock. Please return to cart to remove them before checkout.
                     </Text>
+                  </View>
+                )}
+
+                {checkoutError && !hasSoldOut && (
+                  <View style={styles.soldOutModalAlert}>
+                    <Ionicons name="alert-circle" size={18} color="#E53E3E" />
+                    <Text style={styles.soldOutModalAlertText}>{checkoutError}</Text>
                   </View>
                 )}
 
