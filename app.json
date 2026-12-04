@@ -44,6 +44,12 @@
     "plugins": [
       "expo-asset",
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8ba4ca75-0824-441e-b48d-b19b86f32915"
+      }
+    },
+    "owner": "pradeep9580"
   }
 }
