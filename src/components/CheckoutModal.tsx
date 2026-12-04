@@ -43,7 +43,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 }) => {
   const { cart, subtotal, clearCart, checkoutUrl } = useCart();
   const { isDemo } = useProviderState();
-  const { user } = useAuth();
+  const { user, recordCompletedOrder } = useAuth();
   const checkoutSheet = useCheckoutSheet();
 
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -85,6 +85,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         setCheckoutError(null);
         setIsSimulatedOrder(false);
         setCompletedOrderNumber(orderNumber);
+        await recordCompletedOrder({
+          orderNumber: `#${orderNumber}`,
+          processedAt: new Date().toISOString(),
+          financialStatus: 'PAID',
+          fulfillmentStatus: 'UNFULFILLED',
+          totalPrice: { amount: orderTotal, currencyCode: 'USD' },
+          lineItems: cart.lines.map((line) => ({
+            id: line.id,
+            title: line.product.title,
+            quantity: line.quantity,
+            variantTitle: line.variant?.title,
+            imageUrl: line.product.featuredImage?.url,
+            price: line.variant?.price?.amount || '0.00',
+          })),
+        });
         await clearCart();
         onOrderCompleted?.(orderNumber);
       }
@@ -219,6 +234,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setInAppCheckoutUrl(null);
       setIsSimulatedOrder(false);
       setCompletedOrderNumber(orderNum);
+      await recordCompletedOrder({
+        orderNumber: `#${orderNum}`,
+        processedAt: new Date().toISOString(),
+        financialStatus: 'PAID',
+        fulfillmentStatus: 'UNFULFILLED',
+        totalPrice: { amount: orderTotal, currencyCode: 'USD' },
+        lineItems: cart.lines.map((line) => ({
+          id: line.id,
+          title: line.product.title,
+          quantity: line.quantity,
+          variantTitle: line.variant?.title,
+          imageUrl: line.product.featuredImage?.url,
+          price: line.variant?.price?.amount || '0.00',
+        })),
+      });
       await clearCart();
       onOrderCompleted?.(orderNum);
     }
@@ -441,7 +471,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       visible={Boolean(inAppCheckoutUrl)}
       url={inAppCheckoutUrl}
       title="SECURE CHECKOUT"
+      mode="checkout"
       onClose={() => setInAppCheckoutUrl(null)}
+      onBlockedStoreUrl={() => setInAppCheckoutUrl(null)}
       onUrlChange={handleInAppCheckoutUrlChange}
     />
     </>

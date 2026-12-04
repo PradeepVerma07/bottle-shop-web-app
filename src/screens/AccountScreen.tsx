@@ -42,12 +42,15 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   const {
     user,
     session,
+    portalOrders,
     isAuthenticated,
     isLoading,
     authError,
     customerClientId,
     clearAuthError,
     signInWithShopifyOAuth,
+    completeWebPortalSignIn,
+    saveCustomerAddress,
     signInDemoPatron,
     signOut,
   } = useAuth();
@@ -60,6 +63,19 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
   const [inAppUrl, setInAppUrl] = useState<string | null>(null);
   const [inAppTitle, setInAppTitle] = useState<string>('MY ACCOUNT');
+  const [inAppMode, setInAppMode] = useState<'auth' | 'browser'>('browser');
+
+  // Native Address Editor state
+  const [addressModalVisible, setAddressModalVisible] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | undefined>(undefined);
+  const [addrName, setAddrName] = useState('');
+  const [addrLine1, setAddrLine1] = useState('');
+  const [addrLine2, setAddrLine2] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrState, setAddrState] = useState('');
+  const [addrZip, setAddrZip] = useState('');
+  const [addrPhone, setAddrPhone] = useState('');
+  const [addrSaving, setAddrSaving] = useState(false);
 
   // Shopify Passwordless Sign-In flow ('email' -> 'code')
   const [loginStep, setLoginStep] = useState<'email' | 'code'>('email');
@@ -94,15 +110,28 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
       return;
     }
 
+    if (session.authMethod === 'web-portal') {
+      setOrders(portalOrders);
+      setOrdersLoading(false);
+      return;
+    }
+
     setOrdersLoading(true);
     activeProvider
       .getCustomerOrders(session.accessToken, session.authMethod)
       .then((data) => {
-        if (isMounted) setOrders(Array.isArray(data) ? data : []);
+        if (isMounted) {
+          const apiOrders = Array.isArray(data) ? data : [];
+          const seen = new Set(apiOrders.map((o) => o.orderNumber));
+          setOrders([
+            ...apiOrders,
+            ...portalOrders.filter((o) => !seen.has(o.orderNumber)),
+          ]);
+        }
       })
       .catch((err) => {
         console.warn('Failed to load customer orders:', err);
-        if (isMounted) setOrders([]);
+        if (isMounted) setOrders(portalOrders);
       })
       .finally(() => {
         if (isMounted) setOrdersLoading(false);
@@ -111,7 +140,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, isDemo, session, activeProvider]);
+  }, [isAuthenticated, isDemo, portalOrders, session, activeProvider]);
 
   const combinedError = formError || authError;
 
@@ -120,8 +149,49 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     await signOut();
   };
 
-  const openInAppOrWeb = async (url: string, title: string) => {
+  const openAddressEditor = () => {
+    const primary = user?.addresses?.[0] || user?.defaultAddress;
+    setEditingAddressId(primary?.id);
+    setAddrName(primary?.name || user?.displayName || '');
+    setAddrLine1(primary?.address1 || '');
+    setAddrLine2(primary?.address2 || '');
+    setAddrCity(primary?.city || '');
+    setAddrState(primary?.provinceCode || '');
+    setAddrZip(primary?.zip || '');
+    setAddrPhone(primary?.phone || user?.phone || '');
+    setAddressModalVisible(true);
+  };
+
+  const handleSaveAddress = async () => {
+    if (!addrLine1.trim() || !addrCity.trim() || !addrZip.trim()) {
+      return;
+    }
+    setAddrSaving(true);
+    try {
+      await saveCustomerAddress({
+        id: editingAddressId,
+        name: addrName,
+        address1: addrLine1,
+        address2: addrLine2,
+        city: addrCity,
+        provinceCode: addrState,
+        zip: addrZip,
+        country: 'United States',
+        phone: addrPhone,
+      });
+      setAddressModalVisible(false);
+    } finally {
+      setAddrSaving(false);
+    }
+  };
+
+  const openInAppOrWeb = async (
+    url: string,
+    title: string,
+    mode: 'auth' | 'browser' = 'browser'
+  ) => {
     if (Platform.OS !== 'web') {
+      setInAppMode(mode);
       setInAppTitle(title);
       setInAppUrl(url);
       return;
@@ -140,7 +210,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   };
 
   const openCustomerPortal = async () => {
-    await openInAppOrWeb(CUSTOMER_PORTAL_URL, 'SHOPIFY ACCOUNT');
+    await openInAppOrWeb(CUSTOMER_PORTAL_URL, 'SIGN IN TO THE BOTTLE SHOP', 'auth');
   };
 
   const handleSignInWithShop = async () => {
@@ -223,7 +293,8 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     : 'BS';
 
   const authBadgeText =
-    session?.authMethod === 'customer-account-api'
+    session?.authMethod === 'customer-account-api' ||
+    session?.authMethod === 'web-portal'
       ? 'Verified Member'
       : session?.authMethod === 'storefront'
       ? 'Member'
@@ -427,8 +498,10 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
               <View style={styles.portalCard}>
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.cardEyebrow}>ADDRESSES</Text>
-                  <TouchableOpacity onPress={openCustomerPortal}>
-                    <Text style={styles.expandLink}>Manage addresses ↗</Text>
+                  <TouchableOpacity onPress={openAddressEditor}>
+                    <Text style={styles.expandLink}>
+                      {addresses.length > 0 ? 'Edit address' : '+ Add address'}
+                    </Text>
                   </TouchableOpacity>
                 </View>
 
@@ -741,11 +814,129 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
         </View>
       </Modal>
 
+      {/* Native Address Editor Modal */}
+      <Modal
+        visible={addressModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAddressModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>DELIVERY ADDRESS</Text>
+              <TouchableOpacity onPress={() => setAddressModalVisible(false)}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={styles.addrFieldLabel}>FULL NAME</Text>
+              <TextInput
+                style={styles.addrInput}
+                value={addrName}
+                onChangeText={setAddrName}
+                placeholder="Full name"
+                placeholderTextColor={colors.textMuted}
+              />
+
+              <Text style={styles.addrFieldLabel}>STREET ADDRESS *</Text>
+              <TextInput
+                style={styles.addrInput}
+                value={addrLine1}
+                onChangeText={setAddrLine1}
+                placeholder="694 Bliss Rd"
+                placeholderTextColor={colors.textMuted}
+              />
+
+              <Text style={styles.addrFieldLabel}>APT / SUITE (OPTIONAL)</Text>
+              <TextInput
+                style={styles.addrInput}
+                value={addrLine2}
+                onChangeText={setAddrLine2}
+                placeholder="Suite or apartment"
+                placeholderTextColor={colors.textMuted}
+              />
+
+              <Text style={styles.addrFieldLabel}>CITY *</Text>
+              <TextInput
+                style={styles.addrInput}
+                value={addrCity}
+                onChangeText={setAddrCity}
+                placeholder="Longmeadow"
+                placeholderTextColor={colors.textMuted}
+              />
+
+              <View style={styles.addrSplitRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.addrFieldLabel}>STATE</Text>
+                  <TextInput
+                    style={styles.addrInput}
+                    value={addrState}
+                    onChangeText={setAddrState}
+                    placeholder="MA"
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="characters"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.addrFieldLabel}>ZIP CODE *</Text>
+                  <TextInput
+                    style={styles.addrInput}
+                    value={addrZip}
+                    onChangeText={setAddrZip}
+                    placeholder="01106"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="default"
+                  />
+                </View>
+              </View>
+
+              <Text style={styles.addrFieldLabel}>PHONE (OPTIONAL)</Text>
+              <TextInput
+                style={styles.addrInput}
+                value={addrPhone}
+                onChangeText={setAddrPhone}
+                placeholder="(413) 567-5980"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="phone-pad"
+              />
+            </ScrollView>
+
+            <TouchableOpacity
+              style={[
+                styles.modalActionBtn,
+                (!addrLine1.trim() || !addrCity.trim() || !addrZip.trim() || addrSaving) && {
+                  opacity: 0.55,
+                },
+              ]}
+              onPress={handleSaveAddress}
+              disabled={!addrLine1.trim() || !addrCity.trim() || !addrZip.trim() || addrSaving}
+            >
+              <Text style={styles.modalActionBtnText}>
+                {addrSaving ? 'SAVING...' : 'SAVE ADDRESS'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <InAppBrowserModal
         visible={Boolean(inAppUrl)}
         url={inAppUrl}
         title={inAppTitle}
+        mode={inAppMode}
         onClose={() => setInAppUrl(null)}
+        onBlockedStoreUrl={() => {
+          setInAppUrl(null);
+          onNavigateToShop?.();
+        }}
+        onAuthSuccess={(payload) => {
+          completeWebPortalSignIn({
+            ...payload,
+            fallbackEmail: inputEmail.trim() || undefined,
+          });
+        }}
       />
     </ScrollView>
   );
@@ -1426,5 +1617,27 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#FFF',
     letterSpacing: 1,
+  },
+  addrFieldLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textMuted,
+    letterSpacing: 0.9,
+    marginBottom: 4,
+    marginTop: 10,
+  },
+  addrInput: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: colors.textPrimary,
+    fontSize: 14,
+  },
+  addrSplitRow: {
+    flexDirection: 'row',
+    gap: 12,
   },
 });

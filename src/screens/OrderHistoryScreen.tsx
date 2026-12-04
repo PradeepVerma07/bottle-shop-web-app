@@ -23,7 +23,7 @@ interface OrderHistoryScreenProps {
 
 export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }) => {
   const { activeProvider, isDemo } = useProviderState();
-  const { session } = useAuth();
+  const { session, portalOrders } = useAuth();
   const [orders, setOrders] = useState<CustomerOrder[]>(isDemo ? DEMO_ORDERS : []);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrder | null>(null);
@@ -40,17 +40,28 @@ export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }
       return;
     }
 
+    if (session.authMethod === 'web-portal') {
+      setOrders(portalOrders);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     activeProvider
       .getCustomerOrders(session.accessToken, session.authMethod)
       .then((data) => {
         if (isMounted) {
-          setOrders(Array.isArray(data) ? data : []);
+          const apiOrders = Array.isArray(data) ? data : [];
+          const seen = new Set(apiOrders.map((o) => o.orderNumber));
+          setOrders([
+            ...apiOrders,
+            ...portalOrders.filter((o) => !seen.has(o.orderNumber)),
+          ]);
         }
       })
       .catch((err) => {
         console.warn('Failed to load Shopify orders:', err);
-        if (isMounted) setOrders([]);
+        if (isMounted) setOrders(portalOrders);
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -59,7 +70,7 @@ export const OrderHistoryScreen: React.FC<OrderHistoryScreenProps> = ({ onBack }
     return () => {
       isMounted = false;
     };
-  }, [activeProvider, isDemo, session]);
+  }, [activeProvider, isDemo, portalOrders, session]);
 
   return (
     <View style={styles.container}>

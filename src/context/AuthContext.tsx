@@ -9,7 +9,13 @@ import React, {
 import { Linking, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CustomerProfile, ShopifyAuthSession } from '../types/shopify';
+import {
+  CustomerAddress,
+  CustomerOrder,
+  CustomerProfile,
+  ShopifyAuthSession,
+} from '../types/shopify';
+import type { WebPortalAuthPayload } from '../components/InAppBrowserModal';
 import { DEMO_CUSTOMER_PROFILE } from '../services/shopify/demoData';
 import { useProviderState } from './ProviderContext';
 import {
@@ -31,6 +37,7 @@ if (Platform.OS !== 'web') {
 interface AuthContextType {
   user: CustomerProfile | null;
   session: ShopifyAuthSession | null;
+  portalOrders: CustomerOrder[];
   isAuthenticated: boolean;
   isLoading: boolean;
   authError: string | null;
@@ -45,16 +52,26 @@ interface AuthContextType {
     email: string,
     password: string
   ) => Promise<void>;
+  completeWebPortalSignIn: (
+    payload: WebPortalAuthPayload & { fallbackEmail?: string }
+  ) => Promise<void>;
+  saveCustomerAddress: (
+    address: Omit<CustomerAddress, 'id'> & { id?: string }
+  ) => Promise<void>;
+  recordCompletedOrder: (order: Partial<CustomerOrder>) => Promise<void>;
   signInDemoPatron: (email?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const SHOPIFY_SESSION_KEY = '@bottle_shop_shopify_session_v1';
+const PORTAL_PROFILE_KEY = '@bottle_shop_portal_profile_v1';
+const PORTAL_ORDERS_KEY = '@bottle_shop_portal_orders_v1';
 const DEMO_AUTH_KEY = '@bottle_shop_demo_auth_status_v1';
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
+  portalOrders: [],
   isAuthenticated: false,
   isLoading: false,
   authError: null,
@@ -64,6 +81,9 @@ const AuthContext = createContext<AuthContextType>({
   signInWithShopifyOAuth: async () => {},
   signInWithPassword: async () => {},
   registerAccount: async () => {},
+  completeWebPortalSignIn: async () => {},
+  saveCustomerAddress: async () => {},
+  recordCompletedOrder: async () => {},
   signInDemoPatron: async () => {},
   signOut: async () => {},
 });
@@ -73,6 +93,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const [user, setUser] = useState<CustomerProfile | null>(null);
   const [session, setSession] = useState<ShopifyAuthSession | null>(null);
+  const [portalOrders, setPortalOrders] = useState<CustomerOrder[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [customerClientId, setClientIdState] = useState<string>('');
@@ -170,6 +191,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           }
         }
 
+        // Load cached native/portal orders for this device
+        const rawOrders = await AsyncStorage.getItem(PORTAL_ORDERS_KEY);
+        if (rawOrders && isMounted) {
+          try {
+            const parsedOrders = JSON.parse(rawOrders) as CustomerOrder[];
+            if (Array.isArray(parsedOrders)) {
+              setPortalOrders(parsedOrders);
+            }
+          } catch {
+            // Ignore corrupt order cache
+          }
+        }
+
         // Otherwise restore existing live Shopify session if valid
         const rawSession = await AsyncStorage.getItem(SHOPIFY_SESSION_KEY);
         if (!rawSession) {
@@ -181,6 +215,38 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
 
         let storedSession = JSON.parse(rawSession) as ShopifyAuthSession;
+
+        if (storedSession.authMethod === 'web-portal') {
+          if (storedSession.expiresAt && storedSession.expiresAt <= Date.now()) {
+            await AsyncStorage.removeItem(SHOPIFY_SESSION_KEY);
+            await AsyncStorage.removeItem(PORTAL_PROFILE_KEY);
+            if (isMounted) {
+              setSession(null);
+              setUser(null);
+            }
+            return;
+          }
+
+          const rawProfile = await AsyncStorage.getItem(PORTAL_PROFILE_KEY);
+          const restoredProfile: CustomerProfile = rawProfile
+            ? (JSON.parse(rawProfile) as CustomerProfile)
+            : {
+                id: 'portal-member',
+                firstName: 'Bottle Shop',
+                lastName: 'Member',
+                displayName: 'Bottle Shop Member',
+                email: '',
+                addresses: [],
+                defaultAddress: null,
+              };
+
+          if (isMounted) {
+            setSession(storedSession);
+            setUser(restoredProfile);
+          }
+          return;
+        }
+
         if (storedSession.expiresAt && storedSession.expiresAt <= Date.now() + 60000) {
           const refreshed = await refreshCustomerAccountSession(storedSession);
           if (refreshed) {
@@ -370,6 +436,191 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     [isDemo, activeProvider, persistLiveSession]
   );
 
+  const completeWebPortalSignIn = useCallback(
+    async (payload: WebPortalAuthPayload & { fallbackEmail?: string }) => {
+      setIsLoading(true);
+      setAuthError(null);
+      try {
+        const email = (payload.email || payload.fallbackEmail || '').trim();
+        let existingProfile: CustomerProfile | null = null;
+        try {
+          const rawExisting = await AsyncStorage.getItem(PORTAL_PROFILE_KEY);
+          if (rawExisting) {
+            const parsed = JSON.parse(rawExisting) as CustomerProfile;
+            if (!email || !parsed.email || parsed.email.toLowerCase() === email.toLowerCase()) {
+              existingProfile = parsed;
+            }
+          }
+        } catch {
+          existingProfile = null;
+        }
+
+        const emailHandle = email ? email.split('@')[0].replace(/[._-]+/g, ' ') : '';
+        const formattedHandle = emailHandle
+          ? emailHandle.replace(/\b\w/g, (c) => c.toUpperCase())
+          : 'Bottle Shop Member';
+
+        const displayName =
+          payload.displayName?.trim() ||
+          [payload.firstName, payload.lastName].filter(Boolean).join(' ').trim() ||
+          existingProfile?.displayName ||
+          formattedHandle;
+
+        const nameParts = displayName.split(/\s+/).filter(Boolean);
+        const firstName =
+          payload.firstName?.trim() ||
+          existingProfile?.firstName ||
+          nameParts[0] ||
+          'Bottle Shop';
+        const lastName =
+          payload.lastName?.trim() ||
+          existingProfile?.lastName ||
+          nameParts.slice(1).join(' ') ||
+          '';
+
+        const incomingAddresses: CustomerAddress[] = (payload.addresses || []).map(
+          (addr, idx) => ({
+            id: addr.id || `portal-addr-${idx + 1}`,
+            name:
+              [addr.firstName || firstName, addr.lastName || lastName]
+                .filter(Boolean)
+                .join(' ') || displayName,
+            address1: addr.address1,
+            address2: addr.address2 || null,
+            city: addr.city,
+            provinceCode: addr.province || '',
+            zip: addr.zip,
+            country: addr.country || 'United States',
+            phone: addr.phone || null,
+          })
+        );
+
+        const mergedAddresses =
+          existingProfile?.addresses && existingProfile.addresses.length > 0
+            ? existingProfile.addresses
+            : incomingAddresses;
+
+        const nextProfile: CustomerProfile = {
+          id: existingProfile?.id || `portal-${email || Date.now()}`,
+          firstName,
+          lastName,
+          displayName,
+          email: email || existingProfile?.email || '',
+          phone: existingProfile?.phone || null,
+          addresses: mergedAddresses,
+          defaultAddress:
+            existingProfile?.defaultAddress || mergedAddresses[0] || null,
+        };
+
+        const nextSession: ShopifyAuthSession = {
+          authMethod: 'web-portal',
+          accessToken: 'web-portal-authenticated',
+          expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+        };
+
+        if (payload.orders && payload.orders.length > 0) {
+          const incomingOrders: CustomerOrder[] = payload.orders.map((ord, idx) => ({
+            id: ord.id,
+            orderNumber: ord.orderNumber.startsWith('#')
+              ? ord.orderNumber
+              : `#${ord.orderNumber}`,
+            processedAt: ord.processedAt || new Date().toISOString(),
+            financialStatus: ord.financialStatus || 'PAID',
+            fulfillmentStatus: ord.fulfillmentStatus || 'UNFULFILLED',
+            totalPrice: {
+              amount: ord.totalPrice || '0.00',
+              currencyCode: 'USD',
+            },
+            lineItems: ord.itemsSummary
+              ? [
+                  {
+                    id: `${ord.id}-line-${idx + 1}`,
+                    title: ord.itemsSummary,
+                    quantity: 1,
+                    price: ord.totalPrice || '0.00',
+                  },
+                ]
+              : [],
+          }));
+
+          setPortalOrders((prev) => {
+            const seen = new Set(prev.map((o) => o.orderNumber));
+            const merged = [
+              ...incomingOrders.filter((o) => !seen.has(o.orderNumber)),
+              ...prev,
+            ];
+            AsyncStorage.setItem(PORTAL_ORDERS_KEY, JSON.stringify(merged)).catch(() => {});
+            return merged;
+          });
+        }
+
+        await AsyncStorage.setItem(PORTAL_PROFILE_KEY, JSON.stringify(nextProfile));
+        await persistLiveSession(nextSession, nextProfile);
+      } catch (err) {
+        console.warn('Web portal session sync warning:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [persistLiveSession]
+  );
+
+  const saveCustomerAddress = useCallback(
+    async (addressInput: Omit<CustomerAddress, 'id'> & { id?: string }) => {
+      if (!user) return;
+      const savedAddress: CustomerAddress = {
+        id: addressInput.id || `addr-${Date.now()}`,
+        name:
+          addressInput.name?.trim() ||
+          [user.firstName, user.lastName].filter(Boolean).join(' ') ||
+          user.displayName,
+        address1: addressInput.address1?.trim() || '',
+        address2: addressInput.address2?.trim() || null,
+        city: addressInput.city?.trim() || '',
+        provinceCode: addressInput.provinceCode?.trim() || '',
+        zip: addressInput.zip?.trim() || '',
+        country: addressInput.country?.trim() || 'United States',
+        phone: addressInput.phone?.trim() || null,
+      };
+
+      const existing = user.addresses || [];
+      const idx = existing.findIndex((a) => a.id === savedAddress.id);
+      const nextAddresses =
+        idx >= 0
+          ? existing.map((a) => (a.id === savedAddress.id ? savedAddress : a))
+          : [savedAddress, ...existing];
+
+      const updatedProfile: CustomerProfile = {
+        ...user,
+        addresses: nextAddresses,
+        defaultAddress: savedAddress,
+      };
+      setUser(updatedProfile);
+      await AsyncStorage.setItem(PORTAL_PROFILE_KEY, JSON.stringify(updatedProfile));
+    },
+    [user]
+  );
+
+  const recordCompletedOrder = useCallback(async (orderInput: Partial<CustomerOrder>) => {
+    const newOrder: CustomerOrder = {
+      id: orderInput.id || `order-${Date.now()}`,
+      orderNumber:
+        orderInput.orderNumber || `#BS-${String(Date.now()).slice(-5)}`,
+      processedAt: orderInput.processedAt || new Date().toISOString(),
+      financialStatus: orderInput.financialStatus || 'PAID',
+      fulfillmentStatus: orderInput.fulfillmentStatus || 'UNFULFILLED',
+      totalPrice: orderInput.totalPrice || { amount: '0.00', currencyCode: 'USD' },
+      lineItems: orderInput.lineItems || [],
+    };
+
+    setPortalOrders((prev) => {
+      const filtered = prev.filter((o) => o.orderNumber !== newOrder.orderNumber);
+      const next = [newOrder, ...filtered];
+      AsyncStorage.setItem(PORTAL_ORDERS_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
   const signInDemoPatron = useCallback(
     async (email?: string) => {
       if (!isDemo) return;
@@ -398,6 +649,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         await AsyncStorage.setItem(DEMO_AUTH_KEY, 'unauthenticated');
       } else {
         await AsyncStorage.removeItem(SHOPIFY_SESSION_KEY);
+        await AsyncStorage.removeItem(PORTAL_PROFILE_KEY);
       }
       setSession(null);
       setUser(null);
@@ -424,6 +676,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       value={{
         user,
         session,
+        portalOrders,
         isAuthenticated: Boolean(user && session),
         isLoading,
         authError,
@@ -433,6 +686,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         signInWithShopifyOAuth,
         signInWithPassword,
         registerAccount,
+        completeWebPortalSignIn,
+        saveCustomerAddress,
+        recordCompletedOrder,
         signInDemoPatron,
         signOut,
       }}

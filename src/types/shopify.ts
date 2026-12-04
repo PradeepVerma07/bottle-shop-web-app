@@ -162,7 +162,11 @@ export interface CustomerProfile {
   addresses?: CustomerAddress[];
 }
 
-export type CustomerAuthMethod = 'customer-account-api' | 'storefront' | 'demo';
+export type CustomerAuthMethod =
+  | 'customer-account-api'
+  | 'storefront'
+  | 'web-portal'
+  | 'demo';
 
 export interface ShopifyAuthSession {
   authMethod: CustomerAuthMethod;
