@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Product } from '../types/shopify';
-import { colors, typography } from '../theme/tokens';
+import { typography } from '../theme/tokens';
 import { BRAND_CONFIG } from '../config/brandConfig';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
@@ -43,20 +43,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     'https://cdn.shopify.com/s/files/1/0762/3825/8269/files/0057900055-01.png?v=1795252972';
 
   const categoryText = (product.vendor || product.productType || 'My Store').toUpperCase();
-  const cleanSnippet = (product.description || '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
+  const cleanSnippet = (product.description || '').replace(/\s+/g, ' ').trim();
   const resolvedBadge = badgeLabel || (isSale ? 'SALE' : undefined);
 
-  const handleHeartPress = (e: any) => {
-    e?.stopPropagation?.();
+  const handleHeartPress = () => {
     toggleWishlist(product);
   };
 
-  const handleQuickAdd = async (e: any) => {
-    e?.stopPropagation?.();
-    if (isSoldOut || !primaryVariant) return;
+  const handleQuickAdd = async () => {
+    if (isSoldOut || !primaryVariant) {
+      onPress();
+      return;
+    }
     try {
       await addToCart(primaryVariant, product, 1);
       setJustAdded(true);
@@ -66,14 +64,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     }
   };
 
-  // 1:1 Shopify List Layout (bottle-catalog[data-bs-mobile-layout=list] .bs-product-card)
+  // 1:1 Shopify List Layout — outer View avoids nested TouchableOpacity bugs on Android
   if (layout === 'list') {
     return (
-      <TouchableOpacity
-        style={styles.listCard}
-        onPress={onPress}
-        activeOpacity={0.88}
-      >
+      <View style={styles.listCard}>
         <Image
           source={{ uri: BRAND_CONFIG.heritageStory.parchmentBackgroundUrl }}
           style={styles.parchmentTexture}
@@ -82,18 +76,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Left 40% Dark Bottle Stage */}
         <View style={styles.listMediaStage}>
-          <Image
-            source={{ uri: imageUrl }}
-            style={styles.stageImage}
-            resizeMode="contain"
-          />
+          <TouchableOpacity
+            style={styles.mediaTouchFill}
+            onPress={onPress}
+            activeOpacity={0.88}
+          >
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.stageImage}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+
           {resolvedBadge && (
-            <View style={[styles.badgePill, isSale && !badgeLabel && styles.saleBadgePill]}>
+            <View style={[styles.badgePill, isSale && !badgeLabel && styles.saleBadgePill]} pointerEvents="none">
               <Text style={[styles.badgePillText, isSale && !badgeLabel && styles.saleBadgePillText]}>
                 {resolvedBadge}
               </Text>
             </View>
           )}
+
+          {/* Sibling Heart Button (never nested in outer TouchableOpacity) */}
           <TouchableOpacity
             style={styles.heartCircleBtn}
             onPress={handleHeartPress}
@@ -110,7 +113,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Right 60% Parchment Info */}
         <View style={styles.listInfoBody}>
-          <View>
+          <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
             <Text style={styles.listCategoryText} numberOfLines={1}>
               {categoryText}
             </Text>
@@ -122,23 +125,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 {cleanSnippet}
               </Text>
             ) : null}
-          </View>
+          </TouchableOpacity>
 
           <View style={styles.cardFooterRow}>
-            <View style={styles.priceGroup}>
+            <TouchableOpacity style={styles.priceGroup} onPress={onPress} activeOpacity={0.8}>
               <Text style={styles.priceAnton}>${parseFloat(priceAmount).toFixed(2)}</Text>
               {isSale && compareAmount && (
                 <Text style={styles.comparePrice}>${parseFloat(compareAmount).toFixed(2)}</Text>
               )}
-            </View>
+            </TouchableOpacity>
 
             {isSoldOut ? (
-              <View style={styles.soldOutBtn}>
+              <TouchableOpacity style={styles.soldOutBtn} onPress={onPress} activeOpacity={0.85}>
                 <Text style={styles.soldOutBtnText}>Sold out</Text>
-              </View>
+              </TouchableOpacity>
             ) : (
               <TouchableOpacity
-                style={styles.addBtn}
+                style={[styles.addBtn, justAdded && styles.addBtnAdded]}
                 onPress={handleQuickAdd}
                 activeOpacity={0.85}
               >
@@ -147,17 +150,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </View>
         </View>
-      </TouchableOpacity>
+      </View>
     );
   }
 
-  // 1:1 Shopify Grid / Carousel Card (.bs-product-card)
+  // 1:1 Shopify Grid / Carousel Card — outer View avoids nested TouchableOpacity bugs on Android
   return (
-    <TouchableOpacity
-      style={[styles.gridCard, carouselMode && styles.carouselCard]}
-      onPress={onPress}
-      activeOpacity={0.9}
-    >
+    <View style={[styles.gridCard, carouselMode && styles.carouselCard]}>
       <Image
         source={{ uri: BRAND_CONFIG.heritageStory.parchmentBackgroundUrl }}
         style={styles.parchmentTexture}
@@ -166,14 +165,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
       {/* Top Square 1:1 Dark Bottle Media Stage (#18120A) */}
       <View style={styles.mediaStage}>
-        <Image
-          source={{ uri: imageUrl }}
-          style={styles.stageImage}
-          resizeMode="contain"
-        />
+        <TouchableOpacity
+          style={styles.mediaTouchFill}
+          onPress={onPress}
+          activeOpacity={0.88}
+        >
+          <Image
+            source={{ uri: imageUrl }}
+            style={styles.stageImage}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
 
         {resolvedBadge && (
-          <View style={[styles.badgePill, isSale && !badgeLabel && styles.saleBadgePill]}>
+          <View style={[styles.badgePill, isSale && !badgeLabel && styles.saleBadgePill]} pointerEvents="none">
             <Text style={[styles.badgePillText, isSale && !badgeLabel && styles.saleBadgePillText]}>
               {resolvedBadge}
             </Text>
@@ -181,12 +186,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         )}
 
         {product.rating && (
-          <View style={styles.ratingImageChip}>
+          <View style={styles.ratingImageChip} pointerEvents="none">
             <Ionicons name="star" size={11} color="#D6AD74" />
             <Text style={styles.ratingImageChipText}>{product.rating.formatted}</Text>
           </View>
         )}
 
+        {/* Sibling Heart Button — clean isolated touch target on Android */}
         <TouchableOpacity
           style={styles.heartCircleBtn}
           onPress={handleHeartPress}
@@ -203,38 +209,52 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
       {/* Bottom Warm Parchment Info (.bs-product-card__info) */}
       <View style={[styles.infoBody, carouselMode && styles.carouselInfoBody]}>
-        <Text style={styles.categoryText} numberOfLines={1}>
-          {categoryText}
-        </Text>
-
-        <Text
-          style={[styles.titleAnton, carouselMode && styles.carouselTitleAnton]}
-          numberOfLines={1}
+        <TouchableOpacity
+          style={styles.infoTapArea}
+          onPress={onPress}
+          activeOpacity={0.85}
         >
-          {product.title}
-        </Text>
+          <Text style={styles.categoryText} numberOfLines={1}>
+            {categoryText}
+          </Text>
 
-        <Text style={styles.descSnippet} numberOfLines={3}>
-          {cleanSnippet || `${product.productType || 'Fine selection'} · ${product.bottleSizes?.[0] || '750 mL'}`}
-        </Text>
+          <Text
+            style={[styles.titleAnton, carouselMode && styles.carouselTitleAnton]}
+            numberOfLines={1}
+          >
+            {product.title}
+          </Text>
+
+          <Text style={styles.descSnippet} numberOfLines={3}>
+            {cleanSnippet || `${product.productType || 'Fine selection'} · ${product.bottleSizes?.[0] || '750 mL'}`}
+          </Text>
+        </TouchableOpacity>
 
         <View style={styles.cardFooterRow}>
-          <View style={styles.priceGroup}>
+          <TouchableOpacity style={styles.priceGroup} onPress={onPress} activeOpacity={0.8}>
             <Text style={[styles.priceAnton, carouselMode && styles.carouselPriceAnton]}>
               ${parseFloat(priceAmount).toFixed(2)}
             </Text>
             {isSale && compareAmount && (
               <Text style={styles.comparePrice}>${parseFloat(compareAmount).toFixed(2)}</Text>
             )}
-          </View>
+          </TouchableOpacity>
 
           {isSoldOut ? (
-            <View style={[styles.soldOutBtn, carouselMode && styles.carouselCtaBtn]}>
+            <TouchableOpacity
+              style={[styles.soldOutBtn, carouselMode && styles.carouselCtaBtn]}
+              onPress={onPress}
+              activeOpacity={0.85}
+            >
               <Text style={styles.soldOutBtnText}>Sold out</Text>
-            </View>
+            </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.addBtn, carouselMode && styles.carouselCtaBtn]}
+              style={[
+                styles.addBtn,
+                carouselMode && styles.carouselCtaBtn,
+                justAdded && styles.addBtnAdded,
+              ]}
               onPress={handleQuickAdd}
               activeOpacity={0.85}
             >
@@ -243,7 +263,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </View>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 };
 
@@ -272,11 +292,14 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 1,
     backgroundColor: '#18120A', // .bs-product-card__image
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 0,
     overflow: 'hidden',
     position: 'relative',
+  },
+  mediaTouchFill: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   stageImage: {
     width: '100%',
@@ -284,7 +307,7 @@ const styles = StyleSheet.create({
   },
   badgePill: {
     position: 'absolute',
-    bottom: 10, // .bs-product-card__media .bs-product-badge { top: auto; bottom: 10px }
+    bottom: 10,
     left: 10,
     zIndex: 4,
     backgroundColor: '#D6AD74',
@@ -329,7 +352,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    zIndex: 4,
+    zIndex: 10,
     width: 34,
     height: 34,
     borderRadius: 17,
@@ -345,6 +368,10 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     alignItems: 'center',
     zIndex: 2,
+  },
+  infoTapArea: {
+    width: '100%',
+    alignItems: 'center',
   },
   carouselInfoBody: {
     paddingTop: 14,
@@ -440,6 +467,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  addBtnAdded: {
+    backgroundColor: '#5A8A62',
+  },
   carouselCtaBtn: {
     minHeight: 33,
     paddingHorizontal: 12,
@@ -459,7 +489,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 12,
     position: 'relative',
-    minHeight: 154,
+    minHeight: 152,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -468,10 +498,8 @@ const styles = StyleSheet.create({
   },
   listMediaStage: {
     width: '40%',
+    minHeight: 152,
     backgroundColor: '#18120A',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 0,
     overflow: 'hidden',
     position: 'relative',
   },

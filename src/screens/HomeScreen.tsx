@@ -48,7 +48,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setActiveSlide((prev) => (prev + 1) % BRAND_CONFIG.heroSlides.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [activeSlide]);
 
   const handleNewsletterSubscribe = () => {
     if (!newsletterEmail.trim() || !newsletterEmail.includes('@')) {
@@ -105,17 +105,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
-      {/* 1. HERO SLIDESHOW (shopify-section-template__hero) */}
+      {/* 1. HERO SLIDESHOW (shopify-section-template__hero — zero black rectangular overlay) */}
       <View style={styles.heroCard}>
         <Image
           source={{ uri: currentSlide.imageUrl }}
           style={styles.heroImage}
           resizeMode="cover"
         />
-        {/* Left-to-right directional dark shade matching Shopify linear-gradient(90deg, #0e0c09 0%, #0e0c09d0 36%, #0e0c0920 59%, transparent 76%) */}
-        <View style={styles.heroShadeLeft} pointerEvents="none" />
-        <View style={styles.heroShadeMid} pointerEvents="none" />
-        <View style={styles.heroShadeOverall} pointerEvents="none" />
 
         {/* Slide 1 Vintage Top-Right Signature (.bs-hero__signature) */}
         {currentSlide.id === 'slide-1' && (
@@ -199,7 +195,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* 2. EXPLORE OUR COLLECTION (shopify-section-template__collections) */}
+      {/* 2. EXPLORE OUR COLLECTION (shopify-section-template__collections — zero black boxes) */}
       <View style={styles.collectionSection}>
         <View style={styles.collectionHeadingWrap}>
           <View style={styles.collectionHeadingLine} />
@@ -207,7 +203,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <View style={styles.collectionHeadingLine} />
         </View>
 
-        {/* Unbreakable 2-Row x 3-Column Flex Grid for every Android screen DPI */}
         <View style={styles.collectionGridWrap}>
           {[row1Collections, row2Collections].map((rowItems, rowIdx) => (
             <View key={`col-row-${rowIdx}`} style={styles.collectionGridRow}>
@@ -223,8 +218,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     style={styles.gridCardImage}
                     resizeMode="cover"
                   />
-                  <View style={styles.gridCardShadeTop} />
-                  <View style={styles.gridCardShadeBottom} />
                   <View style={styles.gridCardContent}>
                     <Text style={styles.gridCardTitle} numberOfLines={2}>
                       {item.displayTitle}
@@ -263,7 +256,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {BRAND_CONFIG.heritageStory.eyebrow}
           </Text>
 
-          {/* 40% / 60% Side-by-Side Split matching #MainContent[data-template=index] .bs-story__inner */}
           <View style={styles.heritageSplitRow}>
             <View style={styles.heritageLeftCol}>
               <Text style={styles.heritageHeading}>
@@ -300,15 +292,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* 4. GATHERING BANNER (shopify-section-template__gathering — Left-aligned Anton white) */}
+      {/* 4. GATHERING BANNER (shopify-section-template__gathering — zero black rectangular overlay) */}
       <View style={styles.gatheringSection}>
         <Image
           source={{ uri: BRAND_CONFIG.gatheringBanner.imageUrl }}
           style={styles.gatheringImage}
           resizeMode="cover"
         />
-        <View style={styles.gatheringShadeLeft} pointerEvents="none" />
-        <View style={styles.gatheringShadeOverall} pointerEvents="none" />
 
         <View style={styles.gatheringInner}>
           <View style={styles.gatheringCopyCol}>
@@ -376,21 +366,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         ) : null}
       </View>
 
-      {/* 6. STORE SHOWCASE (shopify-section-template__store — 38% Wood / 62% Sipping Station Photo) */}
+      {/* 6. STORE SHOWCASE (shopify-section-template__store — wood panel + Sipping Station photo, zero black box overlay) */}
       <View
         style={styles.storeSection}
         onLayout={(e) => {
           sectionOffsets.current.store = e.nativeEvent.layout.y;
         }}
       >
-        {/* Left Wood Panel */}
         <View style={styles.storeLeftPanel}>
           <Image
             source={{ uri: BRAND_CONFIG.storeShowcase.woodBackgroundUrl }}
             style={styles.storeWoodBg}
             resizeMode="cover"
           />
-          <View style={styles.storeWoodShade} />
 
           <View style={styles.storePanelContent}>
             <View style={styles.storeEyebrowRow}>
@@ -465,7 +453,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
 
-        {/* Right Interior Photo Panel (absoluteFillObject guarantees non-zero height on Android Yoga!) */}
         <View style={styles.storeRightPanel}>
           <Image
             source={{ uri: BRAND_CONFIG.storeShowcase.imageUrl }}
@@ -475,7 +462,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* 7. NEWSLETTER (shopify-section-template__newsletter — 43% / 57% split over bs-newsletter.png) */}
+      {/* 7. NEWSLETTER (shopify-section-template__newsletter — zero dark overlay block) */}
       <View
         style={styles.newsletterSection}
         onLayout={(e) => {
@@ -487,7 +474,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           style={styles.newsletterBg}
           resizeMode="cover"
         />
-        <View style={styles.newsletterShade} />
 
         <View style={styles.newsletterInner}>
           <View style={styles.newsletterLeftCol}>
@@ -529,18 +515,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* 8. SHOPIFY FOOTER (shopify-section-sections__bottle_footer — 1:1 Mobile Footer) */}
+      {/* 8. SHOPIFY FOOTER (shopify-section-sections__bottle_footer — zero dark overlay block) */}
       <View style={styles.footerSection}>
         <Image
           source={{ uri: BRAND_CONFIG.footerBackgroundUrl }}
           style={styles.footerBg}
           resizeMode="cover"
         />
-        <View style={styles.footerShade} />
 
         <View style={styles.footerInner}>
           <View style={styles.footerTopGrid}>
-            {/* Left Brand Logo */}
             <View style={styles.footerBrandCol}>
               <Image
                 source={{ uri: BRAND_CONFIG.logoUrl }}
@@ -549,9 +533,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               />
             </View>
 
-            {/* Right Accordion Disclosures (Shop / About / Store) */}
             <View style={styles.footerDisclosuresCol}>
-              {/* SHOP */}
               <View style={styles.disclosureBlock}>
                 <TouchableOpacity
                   style={styles.disclosureHeader}
@@ -586,7 +568,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 )}
               </View>
 
-              {/* ABOUT */}
               <View style={styles.disclosureBlock}>
                 <TouchableOpacity
                   style={styles.disclosureHeader}
@@ -630,7 +611,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 )}
               </View>
 
-              {/* STORE */}
               <View style={styles.disclosureBlock}>
                 <TouchableOpacity
                   style={styles.disclosureHeader}
@@ -673,7 +653,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
           </View>
 
-          {/* Bottom Legal Row (.bs-footer__bottom) */}
           <View style={styles.footerBottomBar}>
             <Text style={styles.footerLegalText}>
               © 2026 The Bottle Shop. All rights reserved.   |   Drink responsibly.   |   21+ only.
@@ -707,26 +686,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  heroShadeLeft: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: '48%',
-    backgroundColor: 'rgba(14, 12, 9, 0.72)',
-  },
-  heroShadeMid: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '48%',
-    width: '22%',
-    backgroundColor: 'rgba(14, 12, 9, 0.34)',
-  },
-  heroShadeOverall: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(14, 12, 9, 0.18)',
-  },
   heroSignatureBox: {
     position: 'absolute',
     top: 26,
@@ -743,6 +702,9 @@ const styles = StyleSheet.create({
     color: '#D6AD74',
     textAlign: 'center',
     transform: [{ rotate: '-8deg' }],
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   heroSignatureSub: {
     fontFamily: typography.fontFamilyBodyBold,
@@ -751,6 +713,9 @@ const styles = StyleSheet.create({
     color: '#D6AD74',
     marginTop: 8,
     textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   heroContentCol: {
     width: '58%',
@@ -775,12 +740,15 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     color: '#D6AD74',
     textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
   },
   heroEyebrowLine: {
     width: 32,
     height: 1,
     backgroundColor: '#D6AD74',
-    opacity: 0.7,
+    opacity: 0.75,
   },
   heroTitleWhite: {
     fontFamily: typography.fontFamilyDisplay,
@@ -789,9 +757,9 @@ const styles = StyleSheet.create({
     lineHeight: 37,
     color: '#F4EBD9',
     textTransform: 'uppercase',
-    textShadowColor: 'rgba(0, 0, 0, 0.7)',
+    textShadowColor: 'rgba(0, 0, 0, 0.92)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 5,
+    textShadowRadius: 8,
   },
   heroTitleGold: {
     fontFamily: typography.fontFamilyDisplay,
@@ -801,17 +769,20 @@ const styles = StyleSheet.create({
     color: '#D6AD74',
     textTransform: 'uppercase',
     marginTop: 3,
-    textShadowColor: 'rgba(0, 0, 0, 0.7)',
+    textShadowColor: 'rgba(0, 0, 0, 0.92)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 5,
+    textShadowRadius: 8,
   },
   heroDescription: {
     fontFamily: typography.fontFamilyBody,
     fontSize: 11.5,
-    lineHeight: 15,
+    lineHeight: 15.5,
     color: '#F4EBD9',
     marginTop: 10,
     marginBottom: 13,
+    textShadowColor: 'rgba(0, 0, 0, 0.95)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
   },
   heroCta: {
     flexDirection: 'row',
@@ -844,12 +815,15 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilyBodyBold,
     fontSize: 11,
     letterSpacing: 1.1,
+    textShadowColor: 'rgba(0, 0, 0, 0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   heroCounterCurrent: {
     color: '#F4EBD9',
   },
   heroCounterTotal: {
-    color: 'rgba(244, 235, 217, 0.65)',
+    color: 'rgba(244, 235, 217, 0.75)',
   },
   heroDotsRow: {
     flexDirection: 'row',
@@ -921,7 +895,7 @@ const styles = StyleSheet.create({
     height: 96,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(214, 173, 116, 0.69)', // #d6ad74b0
+    borderColor: 'rgba(214, 173, 116, 0.69)',
     backgroundColor: '#18120A',
     overflow: 'hidden',
     position: 'relative',
@@ -932,22 +906,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-  },
-  gridCardShadeTop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '35%',
-    backgroundColor: 'rgba(10, 9, 8, 0.28)',
-  },
-  gridCardShadeBottom: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: '60%',
-    backgroundColor: 'rgba(10, 9, 8, 0.68)',
   },
   gridCardContent: {
     flexDirection: 'row',
@@ -962,9 +920,12 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilyDisplay,
     fontWeight: '400',
     fontSize: 14.5,
-    lineHeight: 15,
+    lineHeight: 15.5,
     color: '#F4EBD9',
     textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.95)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
   },
 
   // 3. Heritage Story Section
@@ -1089,7 +1050,7 @@ const styles = StyleSheet.create({
     paddingTop: 5,
   },
 
-  // 4. Gathering Banner (Left-Aligned 1:1 Shopify)
+  // 4. Gathering Banner
   gatheringSection: {
     width: '100%',
     minHeight: 275,
@@ -1102,18 +1063,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-  },
-  gatheringShadeLeft: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: '56%',
-    backgroundColor: 'rgba(9, 8, 5, 0.64)',
-  },
-  gatheringShadeOverall: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9, 8, 5, 0.25)',
   },
   gatheringInner: {
     paddingHorizontal: 18,
@@ -1130,14 +1079,20 @@ const styles = StyleSheet.create({
     lineHeight: 24.5,
     color: '#F4EBD9',
     textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.92)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
   },
   gatheringBody: {
     fontFamily: typography.fontFamilyBody,
     fontSize: 11,
-    lineHeight: 14.5,
+    lineHeight: 15,
     color: '#F4EBD9',
     marginTop: 11,
     marginBottom: 14,
+    textShadowColor: 'rgba(0, 0, 0, 0.95)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
   },
   gatheringSolidBtn: {
     flexDirection: 'row',
@@ -1171,7 +1126,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-    opacity: 0.12,
+    opacity: 0.14,
   },
   newArrivalsHeader: {
     paddingHorizontal: 18,
@@ -1225,7 +1180,7 @@ const styles = StyleSheet.create({
     width: 244,
   },
 
-  // 6. Store Showcase (38% / 62% Split with Android Yoga fix)
+  // 6. Store Showcase (38% / 62% Split)
   storeSection: {
     width: '100%',
     flexDirection: 'row',
@@ -1243,10 +1198,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-  },
-  storeWoodShade: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(21, 18, 14, 0.22)',
   },
   storePanelContent: {
     flex: 1,
@@ -1267,6 +1218,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     color: '#D6AD74',
     textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   storeEyebrowLine: {
     width: 24,
@@ -1281,6 +1235,9 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: '#F4EBD9',
     textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   storeHeadingAccent: {
     fontFamily: typography.fontFamilyDisplay,
@@ -1290,6 +1247,9 @@ const styles = StyleSheet.create({
     color: '#D6AD74',
     textTransform: 'uppercase',
     marginTop: 2,
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   storeCopy: {
     fontFamily: typography.fontFamilyBody,
@@ -1297,6 +1257,9 @@ const styles = StyleSheet.create({
     lineHeight: 13,
     color: '#F4EBD9',
     marginTop: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   storeDetailsList: {
     gap: 7,
@@ -1324,6 +1287,9 @@ const styles = StyleSheet.create({
     fontSize: 9.2,
     lineHeight: 12.5,
     color: '#F4EBD9',
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   storeDirectionsBtn: {
     width: '100%',
@@ -1357,7 +1323,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
 
-  // 7. Newsletter (43% / 57% Split over bs-newsletter.png)
+  // 7. Newsletter
   newsletterSection: {
     width: '100%',
     position: 'relative',
@@ -1371,10 +1337,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-  },
-  newsletterShade: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(21, 18, 14, 0.65)',
+    opacity: 0.45,
   },
   newsletterInner: {
     flexDirection: 'row',
@@ -1394,6 +1357,9 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: '#F4EBD9',
     textTransform: 'uppercase',
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   newsletterCopy: {
     fontFamily: typography.fontFamilyBody,
@@ -1401,6 +1367,9 @@ const styles = StyleSheet.create({
     lineHeight: 13.5,
     color: '#F4EBD9',
     marginTop: 6,
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   newsletterRightCol: {
     flex: 1,
@@ -1448,7 +1417,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  // 8. Shopify Mobile Footer (.bs-footer--home)
+  // 8. Shopify Mobile Footer
   footerSection: {
     width: '100%',
     backgroundColor: '#15120E',
@@ -1459,11 +1428,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-    opacity: 0.45,
-  },
-  footerShade: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(21, 18, 14, 0.55)',
+    opacity: 0.35,
   },
   footerInner: {
     paddingTop: 20,
@@ -1489,7 +1454,7 @@ const styles = StyleSheet.create({
   },
   disclosureBlock: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(214, 173, 116, 0.33)', // #d6ad7455
+    borderBottomColor: 'rgba(214, 173, 116, 0.33)',
   },
   disclosureHeader: {
     flexDirection: 'row',

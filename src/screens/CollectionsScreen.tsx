@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -49,13 +49,21 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
   const [products, setProducts] = useState<Product[]>([]);
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
+  const [hasNextPage, setHasNextPage] = useState<boolean>(false);
+  const [endCursor, setEndCursor] = useState<string | undefined>(undefined);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [isFilterDrawerVisible, setIsFilterDrawerVisible] = useState<boolean>(false);
   const [activeFilters, setActiveFilters] = useState<CatalogFilterState>({});
 
-  const loadCatalog = async () => {
+  // Reset search text when switching collections
+  useEffect(() => {
+    setSearchFilter('');
+  }, [collectionHandle]);
+
+  const loadCatalog = useCallback(async () => {
     setError(null);
     try {
       const result = await activeProvider.getProducts({
@@ -64,6 +72,8 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
         filters: activeFilters,
       });
       setProducts(result.products);
+      setHasNextPage(Boolean(result.hasNextPage));
+      setEndCursor(result.endCursor);
     } catch (err: any) {
       console.warn('Failed to load products', err);
       setError(err?.message || 'Failed to load catalog');
@@ -71,12 +81,36 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [collectionHandle, activeFilters, activeProvider]);
 
   useEffect(() => {
     setLoading(true);
     loadCatalog();
-  }, [collectionHandle, activeFilters, activeProvider]);
+  }, [loadCatalog]);
+
+  const handleLoadMore = async () => {
+    if (!hasNextPage || loadingMore || loading || !endCursor) return;
+    setLoadingMore(true);
+    try {
+      const result = await activeProvider.getProducts({
+        collectionHandle,
+        first: 50,
+        after: endCursor,
+        filters: activeFilters,
+      });
+      setProducts((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        const next = result.products.filter((p) => !seen.has(p.id));
+        return [...prev, ...next];
+      });
+      setHasNextPage(Boolean(result.hasNextPage));
+      setEndCursor(result.endCursor);
+    } catch (err) {
+      console.warn('Pagination failed', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -108,20 +142,20 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
       })
     : products;
 
-  const renderListHeader = () => (
+  const isDealsEmpty = collectionHandle.toLowerCase() === 'deals' && !searchFilter && activeFilterCount === 0;
+
+  // Kept as a stable ReactNode passed into FlatList so typing never unmounts the search input!
+  const headerElement = (
     <View>
-      {/* 1. Collection Hero Banner (.bs-shop-banner matching Shopify 1:1) */}
+      {/* 1. Collection Hero Banner (.bs-shop-banner — zero black box overlay) */}
       <View style={styles.shopBanner}>
         <Image
           source={{ uri: BRAND_CONFIG.collectionBannerUrl }}
           style={styles.bannerBg}
           resizeMode="cover"
         />
-        <View style={styles.bannerShadeLeft} />
-        <View style={styles.bannerShadeOverall} />
 
         <View style={styles.bannerInner}>
-          {/* Breadcrumbs: Home / Wine ────── */}
           <View style={styles.bannerBreadcrumbs}>
             <TouchableOpacity onPress={onNavigateHome} activeOpacity={0.75}>
               <Text style={styles.bannerBreadcrumbHome}>Home</Text>
@@ -138,9 +172,8 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
         </View>
       </View>
 
-      {/* 2. Mobile Catalog Bar (.bs-mobile-catalog-bar matching bottle-product-ui.css 1:1) */}
+      {/* 2. Mobile Catalog Bar (.bs-mobile-catalog-bar) */}
       <View style={styles.catalogToolbarWrap}>
-        {/* Horizontal Category Tabs (.bs-shop-tabs) */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -163,7 +196,6 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
           })}
         </ScrollView>
 
-        {/* Rounded Search Bar (.bs-mobile-shop-search) */}
         <View style={styles.mobileSearchPill}>
           <View style={styles.searchIconBox}>
             <Ionicons name="search-outline" size={20} color="#F4EBD9" />
@@ -188,7 +220,6 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
           )}
         </View>
 
-        {/* Breadcrumb + Grid / List / Funnel Row (.bs-mobile-catalog-row) */}
         <View style={styles.mobileCatalogRow}>
           <View style={styles.catalogSubBreadcrumb}>
             <TouchableOpacity
@@ -247,6 +278,46 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
     </View>
   );
 
+  const emptyComponent = loading ? (
+    <View style={styles.centerContainer}>
+      <ActivityIndicator size="large" color={colors.gold} />
+      <Text style={styles.loadingText}>Loading curated selection...</Text>
+    </View>
+  ) : error ? (
+    <View style={styles.centerContainer}>
+      <Ionicons name="alert-circle-outline" size={44} color={colors.error} />
+      <Text style={styles.errorText}>{error}</Text>
+      <TouchableOpacity style={styles.retryBtn} onPress={loadCatalog}>
+        <Text style={styles.retryBtnText}>RETRY</Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <View style={styles.centerContainer}>
+      <Ionicons name={isDealsEmpty ? 'pricetag-outline' : 'wine-outline'} size={48} color={colors.gold} />
+      <Text style={styles.emptyTitle}>
+        {isDealsEmpty ? 'NO ACTIVE DEALS RIGHT NOW' : 'NO BOTTLES FOUND'}
+      </Text>
+      <Text style={styles.emptySubtitle}>
+        {isDealsEmpty
+          ? 'Check back soon for new specials, or browse our curated cellar selection.'
+          : 'Try clearing your filters or explore all products in our cellar.'}
+      </Text>
+      <View style={styles.emptyBtnRow}>
+        {(searchFilter || activeFilterCount > 0) && (
+          <TouchableOpacity style={styles.clearBtn} onPress={handleClearFilters}>
+            <Text style={styles.clearBtnText}>CLEAR FILTERS</Text>
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity
+          style={styles.retryBtn}
+          onPress={() => onSelectCollection?.('all', 'All products')}
+        >
+          <Text style={styles.retryBtnText}>SHOP ALL PRODUCTS</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <Image
@@ -255,78 +326,45 @@ export const CollectionsScreen: React.FC<CollectionsScreenProps> = ({
         resizeMode="repeat"
       />
 
-      {loading ? (
-        <View style={styles.flexFill}>
-          {renderListHeader()}
-          <View style={styles.centerContainer}>
-            <ActivityIndicator size="large" color={colors.gold} />
-            <Text style={styles.loadingText}>Loading curated selection...</Text>
-          </View>
-        </View>
-      ) : error ? (
-        <View style={styles.flexFill}>
-          {renderListHeader()}
-          <View style={styles.centerContainer}>
-            <Ionicons name="alert-circle-outline" size={44} color={colors.error} />
-            <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={loadCatalog}>
-              <Text style={styles.retryBtnText}>RETRY</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : displayedProducts.length === 0 ? (
-        <View style={styles.flexFill}>
-          {renderListHeader()}
-          <View style={styles.centerContainer}>
-            <Ionicons name="wine-outline" size={50} color={colors.gold} />
-            <Text style={styles.emptyTitle}>NO BOTTLES FOUND</Text>
-            <Text style={styles.emptySubtitle}>
-              Try clearing your filters or explore all products in our cellar.
-            </Text>
-            <View style={styles.emptyBtnRow}>
-              {(searchFilter || activeFilterCount > 0) && (
-                <TouchableOpacity style={styles.clearBtn} onPress={handleClearFilters}>
-                  <Text style={styles.clearBtnText}>CLEAR FILTERS</Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={styles.retryBtn}
-                onPress={() => onSelectCollection?.('all', 'All products')}
-              >
-                <Text style={styles.retryBtnText}>SHOP ALL PRODUCTS</Text>
-              </TouchableOpacity>
+      <FlatList
+        key={viewMode}
+        data={loading || error ? [] : displayedProducts}
+        keyExtractor={(item) => item.id}
+        numColumns={viewMode === 'grid' ? 2 : 1}
+        ListHeaderComponent={headerElement}
+        ListEmptyComponent={emptyComponent}
+        columnWrapperStyle={viewMode === 'grid' ? styles.gridRow : undefined}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.4}
+        keyboardShouldPersistTaps="handled"
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ paddingVertical: 16 }}>
+              <ActivityIndicator size="small" color={colors.gold} />
             </View>
-          </View>
-        </View>
-      ) : (
-        <FlatList
-          key={viewMode}
-          data={displayedProducts}
-          keyExtractor={(item) => item.id}
-          numColumns={viewMode === 'grid' ? 2 : 1}
-          ListHeaderComponent={renderListHeader}
-          columnWrapperStyle={viewMode === 'grid' ? styles.gridRow : undefined}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          ListFooterComponent={() => <View style={{ height: 28 }} />}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={colors.gold}
+          ) : (
+            <View style={{ height: 28 }} />
+          )
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.gold}
+          />
+        }
+        renderItem={({ item }) => (
+          <View style={viewMode === 'grid' ? styles.gridCol : styles.listCol}>
+            <ProductCard
+              product={item}
+              layout={viewMode}
+              onPress={() => onSelectProduct(item)}
             />
-          }
-          renderItem={({ item }) => (
-            <View style={viewMode === 'grid' ? styles.gridCol : styles.listCol}>
-              <ProductCard
-                product={item}
-                layout={viewMode}
-                onPress={() => onSelectProduct(item)}
-              />
-            </View>
-          )}
-        />
-      )}
+          </View>
+        )}
+      />
 
       <FilterDrawer
         visible={isFilterDrawerVisible}
@@ -344,9 +382,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#15120E',
     position: 'relative',
-  },
-  flexFill: {
-    flex: 1,
   },
   woodBgOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -371,18 +406,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  bannerShadeLeft: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: '65%',
-    backgroundColor: 'rgba(16, 13, 9, 0.65)',
-  },
-  bannerShadeOverall: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(16, 13, 9, 0.25)',
-  },
   bannerInner: {
     paddingHorizontal: 18,
     paddingVertical: 22,
@@ -398,16 +421,25 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilyBodySemiBold,
     fontSize: 13,
     color: '#D6AD74',
+    textShadowColor: 'rgba(0, 0, 0, 0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
   },
   bannerBreadcrumbSlash: {
     fontFamily: typography.fontFamilyBody,
     fontSize: 13,
     color: '#F4EBD9',
+    textShadowColor: 'rgba(0, 0, 0, 0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
   },
   bannerBreadcrumbCurrent: {
     fontFamily: typography.fontFamilyBodySemiBold,
     fontSize: 13,
     color: '#F4EBD9',
+    textShadowColor: 'rgba(0, 0, 0, 0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
   },
   bannerBreadcrumbLine: {
     width: 72,
@@ -423,6 +455,9 @@ const styles = StyleSheet.create({
     color: '#F4EBD9',
     textTransform: 'uppercase',
     maxWidth: '88%',
+    textShadowColor: 'rgba(0, 0, 0, 0.92)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
   },
   bannerCopy: {
     fontFamily: typography.fontFamilyBody,
@@ -431,9 +466,12 @@ const styles = StyleSheet.create({
     color: '#F4EBD9',
     marginTop: 8,
     maxWidth: '92%',
+    textShadowColor: 'rgba(0, 0, 0, 0.95)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
   },
 
-  // 2. Catalog Toolbar (.bs-mobile-catalog-bar)
+  // 2. Catalog Toolbar
   catalogToolbarWrap: {
     paddingTop: 14,
     paddingBottom: 14,
@@ -558,20 +596,20 @@ const styles = StyleSheet.create({
   },
   gridRow: {
     paddingHorizontal: 14,
-    gap: 12,
+    justifyContent: 'space-between',
     marginBottom: 12,
   },
   gridCol: {
-    flex: 1,
+    width: '48.2%', // Never stretches an odd trailing item to 100% width!
   },
   listCol: {
     paddingHorizontal: 14,
   },
   centerContainer: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.xl,
+    paddingVertical: 48,
+    paddingHorizontal: spacing.xl,
   },
   loadingText: {
     fontFamily: typography.fontFamilyBody,
@@ -589,6 +627,8 @@ const styles = StyleSheet.create({
   },
   emptyBtnRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
     marginTop: spacing.md,
@@ -611,12 +651,13 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: '#F4EBD9',
     marginTop: spacing.md,
+    textAlign: 'center',
   },
   emptySubtitle: {
     fontFamily: typography.fontFamilyBody,
     fontSize: 13,
     color: colors.textSecondary,
-    marginTop: 4,
+    marginTop: 6,
     textAlign: 'center',
   },
   clearBtn: {

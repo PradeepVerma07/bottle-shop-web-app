@@ -81,7 +81,6 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             style={styles.drawerBgImage}
             resizeMode="cover"
           />
-          <View style={styles.drawerBgShade} />
 
           <ScrollView
             style={styles.scrollList}
@@ -257,11 +256,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-    opacity: 0.45,
-  },
-  drawerBgShade: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(18, 14, 10, 0.55)',
+    opacity: 0.42,
   },
   scrollList: {
     flex: 1,

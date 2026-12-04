@@ -66,20 +66,30 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({
             return (
               <View style={styles.wishlistCard}>
                 {/* Left: Parchment Bottle Image Container */}
-                <View style={styles.imageBox}>
+                <TouchableOpacity
+                  style={styles.imageBox}
+                  onPress={() => onSelectProduct(item)}
+                  activeOpacity={0.85}
+                >
                   <Image
                     source={{ uri: imageUrl }}
                     style={styles.bottleImage}
                     resizeMode="contain"
                   />
-                </View>
+                </TouchableOpacity>
 
                 {/* Right: Info & Actions */}
                 <View style={styles.infoCol}>
                   <View style={styles.titleRow}>
-                    <Text style={styles.productTitle} numberOfLines={2}>
-                      {item.title.toUpperCase()}
-                    </Text>
+                    <TouchableOpacity
+                      style={{ flex: 1 }}
+                      onPress={() => onSelectProduct(item)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.productTitle} numberOfLines={2}>
+                        {item.title.toUpperCase()}
+                      </Text>
+                    </TouchableOpacity>
                     <TouchableOpacity
                       onPress={() => removeFromWishlist(item.id)}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
