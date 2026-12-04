@@ -26,7 +26,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   onBack,
 }) => {
   const { activeProvider } = useProviderState();
-  const [query, setQuery] = useState<string>('cabernet');
+  const [query, setQuery] = useState<string>('');
   const [results, setResults] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [hasSearched, setHasSearched] = useState<boolean>(false);
@@ -223,10 +223,11 @@ const styles = StyleSheet.create({
     padding: spacing.xs,
   },
   headerTitle: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: '900',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 26,
+    fontWeight: '400',
     color: colors.textPrimary,
-    letterSpacing: 2,
+    letterSpacing: 0.8,
   },
   filterBtn: {
     padding: spacing.xs,

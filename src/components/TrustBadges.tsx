@@ -1,34 +1,28 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, typography, spacing, borderRadius } from '../theme/tokens';
+import { typography } from '../theme/tokens';
 
+// Matches Shopify #MainContent[data-template=product] .bs-trust-badges 1:1
 export const TrustBadges: React.FC = () => {
   return (
     <View style={styles.container}>
-      {/* Badge 1: Free Shipping */}
       <View style={styles.badgeItem}>
-        <Ionicons name="cube-outline" size={20} color={colors.gold} />
+        <Ionicons name="car-outline" size={22} color="#D6AD74" />
         <Text style={styles.badgeTitle}>Free Shipping</Text>
-        <Text style={styles.badgeSub}>Over $99</Text>
+        <Text style={styles.badgeSub}>On Orders $100+</Text>
       </View>
 
-      <View style={styles.divider} />
-
-      {/* Badge 2: Secure Payment */}
       <View style={styles.badgeItem}>
-        <Ionicons name="shield-checkmark-outline" size={20} color={colors.gold} />
+        <Ionicons name="shield-checkmark-outline" size={22} color="#D6AD74" />
         <Text style={styles.badgeTitle}>Secure Payment</Text>
-        <Text style={styles.badgeSub}>Shopify SSL</Text>
+        <Text style={styles.badgeSub}>&amp; Checkout</Text>
       </View>
 
-      <View style={styles.divider} />
-
-      {/* Badge 3: Premium Packaging */}
       <View style={styles.badgeItem}>
-        <Ionicons name="sparkles-outline" size={20} color={colors.gold} />
-        <Text style={styles.badgeTitle}>Premium Pack</Text>
-        <Text style={styles.badgeSub}>Safe Bottle Box</Text>
+        <Ionicons name="gift-outline" size={22} color="#D6AD74" />
+        <Text style={styles.badgeTitle}>Premium</Text>
+        <Text style={styles.badgeSub}>Packaging</Text>
       </View>
     </View>
   );
@@ -37,37 +31,30 @@ export const TrustBadges: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: borderRadius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    marginVertical: spacing.md,
+    gap: 8,
+    paddingTop: 18,
+    marginTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(214, 173, 116, 0.18)',
   },
   badgeItem: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  divider: {
-    width: 1,
-    height: 30,
-    backgroundColor: colors.border,
+    justifyContent: 'flex-start',
+    gap: 4,
   },
   badgeTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginTop: 4,
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 11,
+    color: '#F4EBD9',
     textAlign: 'center',
   },
   badgeSub: {
+    fontFamily: typography.fontFamilyBody,
     fontSize: 10,
-    color: colors.textSecondary,
-    marginTop: 1,
+    color: '#A09789',
     textAlign: 'center',
   },
 });

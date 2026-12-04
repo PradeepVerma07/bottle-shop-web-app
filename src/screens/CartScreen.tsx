@@ -220,10 +220,11 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   headerTitle: {
-    fontSize: 26,
-    fontWeight: '900',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 30,
+    fontWeight: '400',
     color: colors.textPrimary,
-    letterSpacing: 2,
+    letterSpacing: 0.8,
   },
   headerStar: {
     fontSize: 12,
@@ -250,12 +251,12 @@ const styles = StyleSheet.create({
   },
   imageBox: {
     width: 76,
-    height: 90,
-    backgroundColor: colors.parchment,
-    borderRadius: borderRadius.sm,
+    height: 94,
+    backgroundColor: '#211A11',
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 4,
+    padding: 6,
   },
   bottleImage: {
     width: '100%',
@@ -372,10 +373,12 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 24,
+    fontWeight: '400',
     color: colors.textPrimary,
     marginTop: spacing.md,
+    textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 14,

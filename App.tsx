@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View, Text, Platform } from 'react-native';
+import { StyleSheet, View, Text, Platform, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ProviderStateProvider } from './src/context/ProviderContext';
 import { WishlistProvider } from './src/context/WishlistContext';
 import { CartProvider } from './src/context/CartContext';
@@ -42,6 +44,15 @@ class ErrorBoundary extends React.Component<
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    Anton: require('./assets/fonts/Anton-Regular.ttf'),
+    'Montserrat-Regular': require('./assets/fonts/Montserrat-Regular.ttf'),
+    'Montserrat-Medium': require('./assets/fonts/Montserrat-Medium.ttf'),
+    'Montserrat-SemiBold': require('./assets/fonts/Montserrat-SemiBold.ttf'),
+    'Montserrat-Bold': require('./assets/fonts/Montserrat-Bold.ttf'),
+    'Montserrat-ExtraBold': require('./assets/fonts/Montserrat-ExtraBold.ttf'),
+  });
+
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const fontId = 'google-fonts-anton-montserrat';
@@ -50,37 +61,54 @@ export default function App() {
         link.id = fontId;
         link.rel = 'stylesheet';
         link.href =
-          'https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,700&display=swap';
+          'https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap';
         document.head.appendChild(link);
       }
     }
   }, []);
 
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={styles.loadingScreen}>
+        <StatusBar style="light" backgroundColor="#15120E" />
+        <ActivityIndicator size="small" color={colors.gold} />
+      </View>
+    );
+  }
+
   return (
     <ErrorBoundary>
-      <ProviderStateProvider>
-        <WishlistProvider>
-          <CartProvider>
-            <AgeGateProvider>
-              <AuthProvider>
-                <CheckoutSheetBridgeProvider>
-                  <View style={styles.rootWrapper}>
-                    <View style={styles.container}>
-                      <StatusBar style="light" />
-                      <RootNavigator />
+      <SafeAreaProvider>
+        <ProviderStateProvider>
+          <WishlistProvider>
+            <CartProvider>
+              <AgeGateProvider>
+                <AuthProvider>
+                  <CheckoutSheetBridgeProvider>
+                    <View style={styles.rootWrapper}>
+                      <View style={styles.container}>
+                        <StatusBar style="light" backgroundColor="#15120E" translucent={false} />
+                        <RootNavigator />
+                      </View>
                     </View>
-                  </View>
-                </CheckoutSheetBridgeProvider>
-              </AuthProvider>
-            </AgeGateProvider>
-          </CartProvider>
-        </WishlistProvider>
-      </ProviderStateProvider>
+                  </CheckoutSheetBridgeProvider>
+                </AuthProvider>
+              </AgeGateProvider>
+            </CartProvider>
+          </WishlistProvider>
+        </ProviderStateProvider>
+      </SafeAreaProvider>
     </ErrorBoundary>
   );
 }
 
 const styles = StyleSheet.create({
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: '#15120E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rootWrapper: {
     flex: 1,
     backgroundColor: '#0A0806',
@@ -90,12 +118,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: '100%',
-    maxWidth: 480, // Crisp mobile viewport frame
     backgroundColor: colors.background,
     ...Platform.select({
       web: {
+        maxWidth: 480,
         boxShadow: '0px 0px 24px rgba(0, 0, 0, 0.8)',
-      },
+      } as any,
       default: {},
     }),
   },
@@ -108,7 +136,7 @@ const styles = StyleSheet.create({
   },
   errorTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
     color: colors.textPrimary,
     marginBottom: 8,
   },

@@ -1,60 +1,84 @@
 import { Platform } from 'react-native';
 
 // The Bottle Shop Visual Design Tokens
-// Handcrafted to match the authentic brand aesthetic:
-// Deep rich cellar tones, burnished gold accents, parchment product cards, cream typography
+// Matched 1:1 with eazf8k-q9.myshopify.com (--bs-global-bg, --bs-global-text, --bs-global-accent,
+// Bottle Anton & Bottle Montserrat)
 
 export const colors = {
-  // Backgrounds
-  background: '#120E0B',        // Deep mahogany / cellar black
-  surface: '#1A1410',           // Dark wood grain surface
-  surfaceElevated: '#241D17',   // Raised card / modal background
-  surfaceHighlight: '#2E241E',  // Highlighted row / active control
-  parchment: '#FAF6EE',         // Light warm parchment card background
-  parchmentBorder: '#E8DEC8',   // Parchment border tone
-  parchmentText: '#2B2118',     // Deep roasted espresso for text on parchment
+  // Backgrounds (1:1 Shopify :root tokens)
+  background: '#15120E',        // --bs-global-bg (#15120e)
+  surface: '#1A1510',           // Dark cellar wood surface
+  surfaceElevated: '#211A13',   // Raised card / modal surface
+  surfaceHighlight: '#2B2219',  // Highlighted row / active control
+  parchment: '#EDDFC5',         // --bs-card-bg (#eddfc5 / #f3ecdc)
+  parchmentLight: '#F3ECDC',    // Lighter parchment tone
+  parchmentBorder: '#D6BF9F',   // Warm parchment border tone
+  parchmentText: '#15120E',     // --bs-card-ink (#15120e)
+  darkStage: '#18120A',         // .bs-product-card__image dark bottle showcase
 
   // Brand Accents
-  gold: '#C59B51',              // Primary burnished gold
-  goldLight: '#DFC185',         // Soft highlighted gold
-  goldDark: '#8F6C2E',          // Deep aged gold / border
-  goldMuted: 'rgba(197, 155, 81, 0.25)', // Translucent gold for subtle borders
-  goldSubtle: 'rgba(197, 155, 81, 0.12)', // Tinted container fill
+  gold: '#D6AD74',              // --bs-global-accent (#d6ad74)
+  goldLight: '#E5C28D',         // Hover / soft highlighted gold
+  goldDark: '#9C7840',          // Deep aged gold / border
+  goldMuted: 'rgba(214, 173, 116, 0.33)', // #bda27655 / #d6ad7455
+  goldSubtle: 'rgba(214, 173, 116, 0.14)', // Tinted container fill
 
   // Typography
-  textPrimary: '#F5EDE2',       // Warm off-white / cream text
-  textSecondary: '#BDB1A3',     // Muted warm grey / taupe
-  textMuted: '#8A7E73',         // Subtle label text
-  textInverse: '#120E0B',       // Dark text on gold or parchment surfaces
+  textPrimary: '#F4EBD9',       // --bs-global-text (#f4ebd9)
+  textSecondary: '#C7BCA9',     // Muted warm cream / taupe
+  textMuted: '#9A8E7E',         // Subtle label text
+  textInverse: '#15120E',       // --bs-button-text (#15120e)
 
   // Semantic
-  border: '#33271F',            // Standard dark border
-  borderLight: '#4A3B30',       // Lighter container border
-  success: '#5A8A62',           // Muted sage / vintage green (e.g. order completed)
+  border: 'rgba(214, 173, 116, 0.28)', // Authentic Shopify gold hairline border
+  borderLight: 'rgba(214, 173, 116, 0.45)',
+  brickRed: '#9C351B',          // Shopify .bs-product-card__category & sale accent
+  success: '#5A8A62',           // Muted sage / vintage green
   successBg: 'rgba(90, 138, 98, 0.2)',
   error: '#B84A39',             // Deep wine / brick red error
   errorBg: 'rgba(184, 74, 57, 0.2)',
   warning: '#D49B45',           // Amber warning
-  overlay: 'rgba(0, 0, 0, 0.75)',
+  overlay: 'rgba(0, 0, 0, 0.72)',
 
   // Badges & Accents
-  ratingStar: '#D4AF37',        // Rich metallic gold for stars
-  tagPill: '#281F18',           // Inactive filter tag background
-  tagPillActive: '#C59B51',     // Active filter tag background
+  ratingStar: '#D6AD74',        // Shopify star color
+  tagPill: '#211A13',           // Inactive filter tag background
+  tagPillActive: '#D6AD74',     // Active filter tag background
 };
 
 export const typography = {
+  // IMPORTANT: On Android React Native, custom static TTFs ('Anton') must NOT be paired
+  // with fontWeight: '800'/'900' or Android may fall back to system sans-serif.
+  // Anton-Regular is natively heavy block display at weight 400 (matching Shopify's @font-face).
   fontFamilyDisplay: Platform.select({
     web: "'Anton', 'Bottle Anton', Impact, 'Arial Narrow', sans-serif",
-    ios: 'Impact',
-    android: 'sans-serif-condensed',
-    default: 'Impact, sans-serif',
+    default: 'Anton',
   }),
   fontFamilyBody: Platform.select({
-    web: "'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    ios: 'System',
-    android: 'Roboto',
-    default: 'system-ui, -apple-system, sans-serif',
+    web: "'Montserrat-Regular', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    default: 'Montserrat-Regular',
+  }),
+  fontFamilyBodyMedium: Platform.select({
+    web: "'Montserrat-Medium', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif",
+    default: 'Montserrat-Medium',
+  }),
+  fontFamilyBodySemiBold: Platform.select({
+    web: "'Montserrat-SemiBold', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif",
+    default: 'Montserrat-SemiBold',
+  }),
+  fontFamilyBodyBold: Platform.select({
+    web: "'Montserrat-Bold', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif",
+    default: 'Montserrat-Bold',
+  }),
+  fontFamilyBodyExtraBold: Platform.select({
+    web: "'Montserrat-ExtraBold', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif",
+    default: 'Montserrat-ExtraBold',
+  }),
+  fontFamilySerif: Platform.select({
+    web: "Georgia, 'Playfair Display', 'Times New Roman', serif",
+    ios: 'Georgia',
+    android: 'serif',
+    default: 'serif',
   }),
   fontSizes: {
     xs: 11,
@@ -122,7 +146,7 @@ export const shadows = {
     elevation: 6,
   },
   goldGlow: {
-    shadowColor: '#C59B51',
+    shadowColor: '#D6AD74',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 8,

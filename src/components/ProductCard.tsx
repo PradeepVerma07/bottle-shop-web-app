@@ -1,24 +1,32 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Product } from '../types/shopify';
-import { colors, typography, borderRadius, spacing } from '../theme/tokens';
+import { colors, typography } from '../theme/tokens';
+import { BRAND_CONFIG } from '../config/brandConfig';
 import { useWishlist } from '../context/WishlistContext';
+import { useCart } from '../context/CartContext';
 
 interface ProductCardProps {
   product: Product;
   onPress: () => void;
   layout?: 'grid' | 'list';
+  badgeLabel?: string;
+  carouselMode?: boolean;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onPress,
   layout = 'grid',
+  badgeLabel,
+  carouselMode = false,
 }) => {
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const wishlisted = isWishlisted(product.id);
+  const { addToCart } = useCart();
+  const [justAdded, setJustAdded] = useState(false);
 
+  const wishlisted = isWishlisted(product.id);
   const primaryVariant = product.variants[0];
   const priceAmount = primaryVariant?.price?.amount || '0.00';
   const compareAmount = primaryVariant?.compareAtPrice?.amount;
@@ -34,143 +42,206 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     product.images[0]?.url ||
     'https://cdn.shopify.com/s/files/1/0762/3825/8269/files/0057900055-01.png?v=1795252972';
 
+  const categoryText = (product.vendor || product.productType || 'My Store').toUpperCase();
+  const cleanSnippet = (product.description || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const resolvedBadge = badgeLabel || (isSale ? 'SALE' : undefined);
+
   const handleHeartPress = (e: any) => {
-    // Prevent triggering card press
     e?.stopPropagation?.();
     toggleWishlist(product);
   };
 
+  const handleQuickAdd = async (e: any) => {
+    e?.stopPropagation?.();
+    if (isSoldOut || !primaryVariant) return;
+    try {
+      await addToCart(primaryVariant, product, 1);
+      setJustAdded(true);
+      setTimeout(() => setJustAdded(false), 1400);
+    } catch {
+      onPress();
+    }
+  };
+
+  // 1:1 Shopify List Layout (bottle-catalog[data-bs-mobile-layout=list] .bs-product-card)
   if (layout === 'list') {
     return (
       <TouchableOpacity
-        style={[styles.listCard, isSoldOut && styles.soldOutCard]}
+        style={styles.listCard}
         onPress={onPress}
-        activeOpacity={0.85}
+        activeOpacity={0.88}
       >
-        <View style={styles.listImageWrapper}>
+        <Image
+          source={{ uri: BRAND_CONFIG.heritageStory.parchmentBackgroundUrl }}
+          style={styles.parchmentTexture}
+          resizeMode="cover"
+        />
+
+        {/* Left 40% Dark Bottle Stage */}
+        <View style={styles.listMediaStage}>
           <Image
             source={{ uri: imageUrl }}
-            style={[styles.listImage, isSoldOut && styles.dimmedImage]}
+            style={styles.stageImage}
             resizeMode="contain"
           />
-          {isSoldOut ? (
-            <View style={styles.soldOutBadgeList}>
-              <Text style={styles.soldOutText}>SOLD OUT</Text>
+          {resolvedBadge && (
+            <View style={[styles.badgePill, isSale && !badgeLabel && styles.saleBadgePill]}>
+              <Text style={[styles.badgePillText, isSale && !badgeLabel && styles.saleBadgePillText]}>
+                {resolvedBadge}
+              </Text>
             </View>
-          ) : isSale ? (
-            <View style={styles.saleBadgeList}>
-              <Text style={styles.saleText}>SALE</Text>
-            </View>
-          ) : null}
+          )}
+          <TouchableOpacity
+            style={styles.heartCircleBtn}
+            onPress={handleHeartPress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+          >
+            <Ionicons
+              name={wishlisted ? 'heart' : 'heart-outline'}
+              size={16}
+              color={wishlisted ? '#E0B571' : '#F4EBD9'}
+            />
+          </TouchableOpacity>
         </View>
 
-        <View style={styles.listInfo}>
-          <Text style={styles.vendorText} numberOfLines={1}>
-            {product.vendor}
-          </Text>
-          <Text style={styles.listTitle} numberOfLines={2}>
-            {product.title}
-          </Text>
+        {/* Right 60% Parchment Info */}
+        <View style={styles.listInfoBody}>
+          <View>
+            <Text style={styles.listCategoryText} numberOfLines={1}>
+              {categoryText}
+            </Text>
+            <Text style={styles.listTitleText} numberOfLines={1}>
+              {product.title}
+            </Text>
+            {cleanSnippet ? (
+              <Text style={styles.listDescText} numberOfLines={2}>
+                {cleanSnippet}
+              </Text>
+            ) : null}
+          </View>
 
-          <View style={styles.listFooter}>
-            <View style={styles.priceContainer}>
-              <Text style={styles.listPriceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
-              {isSale && (
-                <Text style={styles.comparePriceText}>
-                  ${parseFloat(compareAmount!).toFixed(2)}
-                </Text>
+          <View style={styles.cardFooterRow}>
+            <View style={styles.priceGroup}>
+              <Text style={styles.priceAnton}>${parseFloat(priceAmount).toFixed(2)}</Text>
+              {isSale && compareAmount && (
+                <Text style={styles.comparePrice}>${parseFloat(compareAmount).toFixed(2)}</Text>
               )}
             </View>
-            {product.rating && (
-              <View style={styles.ratingBadge}>
-                <Ionicons name="star" size={11} color={colors.goldDark} />
-                <Text style={styles.ratingText}>{product.rating.formatted}</Text>
+
+            {isSoldOut ? (
+              <View style={styles.soldOutBtn}>
+                <Text style={styles.soldOutBtnText}>Sold out</Text>
               </View>
+            ) : (
+              <TouchableOpacity
+                style={styles.addBtn}
+                onPress={handleQuickAdd}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.addBtnText}>{justAdded ? '✓ Added' : 'Add to cart'}</Text>
+              </TouchableOpacity>
             )}
           </View>
         </View>
-
-        <TouchableOpacity
-          style={styles.listHeartBtn}
-          onPress={handleHeartPress}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Ionicons
-            name={wishlisted ? 'heart' : 'heart-outline'}
-            size={22}
-            color={wishlisted ? colors.gold : colors.textMuted}
-          />
-        </TouchableOpacity>
       </TouchableOpacity>
     );
   }
 
+  // 1:1 Shopify Grid / Carousel Card (.bs-product-card)
   return (
     <TouchableOpacity
-      style={[styles.gridCard, isSoldOut && styles.soldOutCard]}
+      style={[styles.gridCard, carouselMode && styles.carouselCard]}
       onPress={onPress}
-      activeOpacity={0.88}
+      activeOpacity={0.9}
     >
-      {/* Top badges: Sold Out / Sale */}
-      {isSoldOut ? (
-        <View style={styles.soldOutBadge}>
-          <Text style={styles.soldOutText}>SOLD OUT</Text>
-        </View>
-      ) : isSale ? (
-        <View style={styles.saleBadge}>
-          <Text style={styles.saleText}>SALE</Text>
-        </View>
-      ) : null}
+      <Image
+        source={{ uri: BRAND_CONFIG.heritageStory.parchmentBackgroundUrl }}
+        style={styles.parchmentTexture}
+        resizeMode="cover"
+      />
 
-      {/* Top action: Heart */}
-      <TouchableOpacity
-        style={styles.heartBtn}
-        onPress={handleHeartPress}
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        accessibilityLabel={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-      >
-        <Ionicons
-          name={wishlisted ? 'heart' : 'heart-outline'}
-          size={20}
-          color={wishlisted ? colors.gold : '#7A6E64'}
-        />
-      </TouchableOpacity>
-
-      {/* Bottle Image with proper aspect ratio */}
-      <View style={styles.imageContainer}>
+      {/* Top Square 1:1 Dark Bottle Media Stage (#18120A) */}
+      <View style={styles.mediaStage}>
         <Image
           source={{ uri: imageUrl }}
-          style={[styles.gridImage, isSoldOut && styles.dimmedImage]}
+          style={styles.stageImage}
           resizeMode="contain"
         />
+
+        {resolvedBadge && (
+          <View style={[styles.badgePill, isSale && !badgeLabel && styles.saleBadgePill]}>
+            <Text style={[styles.badgePillText, isSale && !badgeLabel && styles.saleBadgePillText]}>
+              {resolvedBadge}
+            </Text>
+          </View>
+        )}
+
+        {product.rating && (
+          <View style={styles.ratingImageChip}>
+            <Ionicons name="star" size={11} color="#D6AD74" />
+            <Text style={styles.ratingImageChipText}>{product.rating.formatted}</Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={styles.heartCircleBtn}
+          onPress={handleHeartPress}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+        >
+          <Ionicons
+            name={wishlisted ? 'heart' : 'heart-outline'}
+            size={17}
+            color={wishlisted ? '#E0B571' : '#F4EBD9'}
+          />
+        </TouchableOpacity>
       </View>
 
-      {/* Product Details on Parchment */}
-      <View style={styles.infoContainer}>
-        <Text style={styles.titleText} numberOfLines={2}>
+      {/* Bottom Warm Parchment Info (.bs-product-card__info) */}
+      <View style={[styles.infoBody, carouselMode && styles.carouselInfoBody]}>
+        <Text style={styles.categoryText} numberOfLines={1}>
+          {categoryText}
+        </Text>
+
+        <Text
+          style={[styles.titleAnton, carouselMode && styles.carouselTitleAnton]}
+          numberOfLines={1}
+        >
           {product.title}
         </Text>
 
-        <View style={styles.priceRow}>
-          <View style={styles.priceContainer}>
-            <Text style={styles.priceText}>${parseFloat(priceAmount).toFixed(2)}</Text>
-            {isSale && (
-              <Text style={styles.comparePriceText}>
-                ${parseFloat(compareAmount!).toFixed(2)}
-              </Text>
+        <Text style={styles.descSnippet} numberOfLines={3}>
+          {cleanSnippet || `${product.productType || 'Fine selection'} · ${product.bottleSizes?.[0] || '750 mL'}`}
+        </Text>
+
+        <View style={styles.cardFooterRow}>
+          <View style={styles.priceGroup}>
+            <Text style={[styles.priceAnton, carouselMode && styles.carouselPriceAnton]}>
+              ${parseFloat(priceAmount).toFixed(2)}
+            </Text>
+            {isSale && compareAmount && (
+              <Text style={styles.comparePrice}>${parseFloat(compareAmount).toFixed(2)}</Text>
             )}
           </View>
-          {product.rating && (
-            <View style={styles.ratingBadge}>
-              <Ionicons name="star" size={11} color={colors.goldDark} />
-              <Text style={styles.ratingText}>{product.rating.formatted}</Text>
+
+          {isSoldOut ? (
+            <View style={[styles.soldOutBtn, carouselMode && styles.carouselCtaBtn]}>
+              <Text style={styles.soldOutBtnText}>Sold out</Text>
             </View>
+          ) : (
+            <TouchableOpacity
+              style={[styles.addBtn, carouselMode && styles.carouselCtaBtn]}
+              onPress={handleQuickAdd}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.addBtnText}>{justAdded ? '✓ Added' : 'Add to cart'}</Text>
+            </TouchableOpacity>
           )}
         </View>
-
-        {isSoldOut && (
-          <Text style={styles.soldOutSubtext}>Currently out of stock</Text>
-        )}
       </View>
     </TouchableOpacity>
   );
@@ -178,206 +249,261 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
 const styles = StyleSheet.create({
   gridCard: {
-    backgroundColor: colors.parchment,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.parchmentBorder,
+    backgroundColor: '#EDDFC5', // --bs-card-bg
+    borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
-    padding: spacing.sm,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 4,
   },
-  heartBtn: {
+  carouselCard: {
+    borderRadius: 18,
+  },
+  parchmentTexture: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+    opacity: 0.55,
+  },
+  mediaStage: {
+    width: '100%',
+    aspectRatio: 1,
+    backgroundColor: '#18120A', // .bs-product-card__image
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  stageImage: {
+    width: '100%',
+    height: '100%',
+  },
+  badgePill: {
     position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
-    zIndex: 10,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    borderRadius: borderRadius.pill,
-    padding: 5,
+    bottom: 10, // .bs-product-card__media .bs-product-badge { top: auto; bottom: 10px }
+    left: 10,
+    zIndex: 4,
+    backgroundColor: '#D6AD74',
+    paddingVertical: 3,
+    paddingHorizontal: 9,
+    borderRadius: 3,
   },
-  imageContainer: {
-    width: '100%',
-    height: 140,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.xs,
+  saleBadgePill: {
+    backgroundColor: '#9C351B',
   },
-  gridImage: {
-    width: '100%',
-    height: '100%',
-  },
-  infoContainer: {
-    marginTop: spacing.xs,
-    paddingTop: spacing.xs,
-  },
-  titleText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.parchmentText,
-    lineHeight: 17,
-    minHeight: 34,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  priceText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.parchmentText,
-  },
-  ratingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    backgroundColor: 'rgba(197, 155, 81, 0.15)',
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  ratingText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.goldDark,
-  },
-
-  // List Layout
-  listCard: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  listImageWrapper: {
-    width: 70,
-    height: 70,
-    backgroundColor: colors.parchment,
-    borderRadius: borderRadius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 4,
-  },
-  listImage: {
-    width: '100%',
-    height: '100%',
-  },
-  listInfo: {
-    flex: 1,
-    marginLeft: spacing.md,
-  },
-  vendorText: {
-    fontSize: 11,
-    color: colors.gold,
-    fontWeight: '600',
+  badgePillText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 9.5,
+    letterSpacing: 1,
+    color: '#15120E',
     textTransform: 'uppercase',
   },
-  listTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginTop: 2,
-    lineHeight: 18,
+  saleBadgePillText: {
+    color: '#F4EEDD',
   },
-  listFooter: {
+  ratingImageChip: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    zIndex: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(21, 18, 14, 0.86)',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 173, 116, 0.4)',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  ratingImageChipText: {
+    fontFamily: typography.fontFamilyBodySemiBold,
+    fontSize: 10.5,
+    color: '#F4EBD9',
+  },
+  heartCircleBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    zIndex: 4,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(21, 18, 14, 0.86)',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 173, 116, 0.47)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoBody: {
+    paddingTop: 10,
+    paddingHorizontal: 9,
+    paddingBottom: 12,
+    alignItems: 'center',
+    zIndex: 2,
+  },
+  carouselInfoBody: {
+    paddingTop: 14,
+    paddingHorizontal: 14,
+    paddingBottom: 16,
+  },
+  categoryText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 9.5,
+    letterSpacing: 0.9,
+    color: '#9C351B',
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    marginBottom: 3,
+  },
+  titleAnton: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontWeight: '400',
+    fontSize: 15.5,
+    lineHeight: 19,
+    color: '#15110D',
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    width: '100%',
+    marginBottom: 4,
+  },
+  carouselTitleAnton: {
+    fontSize: 17,
+    lineHeight: 21,
+    marginBottom: 5,
+  },
+  descSnippet: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: '#42382F',
+    textAlign: 'center',
+    minHeight: 42,
+    marginBottom: 8,
+    width: '96%',
+  },
+  cardFooterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
-    paddingRight: spacing.md,
-  },
-  listPriceText: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: colors.gold,
-  },
-  listHeartBtn: {
-    padding: spacing.xs,
-  },
-  soldOutBadge: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
-    zIndex: 10,
-    backgroundColor: '#241D18',
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: borderRadius.pill,
-    borderWidth: 1,
-    borderColor: '#544639',
-  },
-  soldOutBadgeList: {
-    position: 'absolute',
-    bottom: 2,
-    left: 2,
-    right: 2,
-    backgroundColor: 'rgba(36,29,24,0.9)',
-    paddingVertical: 2,
-    borderRadius: 2,
-    alignItems: 'center',
-  },
-  soldOutText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: '#D4A373',
-    letterSpacing: 0.8,
-  },
-  saleBadge: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
-    zIndex: 10,
-    backgroundColor: '#8C271E',
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: borderRadius.pill,
-  },
-  saleBadgeList: {
-    position: 'absolute',
-    top: 2,
-    left: 2,
-    backgroundColor: '#8C271E',
-    paddingVertical: 1,
-    paddingHorizontal: 4,
-    borderRadius: 2,
-  },
-  saleText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: '#FFF',
-    letterSpacing: 0.8,
-  },
-  soldOutCard: {
-    opacity: 0.88,
-  },
-  dimmedImage: {
-    opacity: 0.65,
-  },
-  priceContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    width: '100%',
+    paddingTop: 4,
     gap: 6,
   },
-  comparePriceText: {
-    fontSize: 12,
-    color: '#8C7A6B',
+  priceGroup: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+    flexShrink: 0,
+  },
+  priceAnton: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontWeight: '400',
+    fontSize: 16,
+    lineHeight: 19,
+    color: '#15110D',
+  },
+  carouselPriceAnton: {
+    fontSize: 18.5,
+    lineHeight: 21,
+  },
+  comparePrice: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 11,
+    color: '#63523F',
     textDecorationLine: 'line-through',
   },
-  soldOutSubtext: {
-    fontSize: 10,
-    color: '#9C5B42',
-    fontWeight: '700',
-    marginTop: 2,
+  soldOutBtn: {
+    backgroundColor: '#D6BF9F',
+    borderRadius: 6,
+    minHeight: 29,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  soldOutBtnText: {
+    fontFamily: typography.fontFamilyBodySemiBold,
+    fontSize: 10.5,
+    color: '#63523F',
+  },
+  addBtn: {
+    backgroundColor: '#1F1812',
+    borderRadius: 6,
+    minHeight: 29,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  carouselCtaBtn: {
+    minHeight: 33,
+    paddingHorizontal: 12,
+  },
+  addBtnText: {
+    fontFamily: typography.fontFamilyBodySemiBold,
+    fontSize: 10.5,
+    color: '#F4EEDD',
+  },
+
+  // List Card (40% / 60% split matching bottle-product-ui.css)
+  listCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    backgroundColor: '#EDDFC5',
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginBottom: 12,
+    position: 'relative',
+    minHeight: 154,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  listMediaStage: {
+    width: '40%',
+    backgroundColor: '#18120A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  listInfoBody: {
+    width: '60%',
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    justifyContent: 'space-between',
+    zIndex: 2,
+  },
+  listCategoryText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 9.5,
+    letterSpacing: 0.8,
+    color: '#9C351B',
     textTransform: 'uppercase',
+    marginBottom: 2,
+  },
+  listTitleText: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontWeight: '400',
+    fontSize: 16,
+    lineHeight: 19,
+    color: '#15110D',
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  listDescText: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: '#42382F',
+    marginBottom: 6,
   },
 });

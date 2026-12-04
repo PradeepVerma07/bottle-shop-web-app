@@ -3,13 +3,13 @@ import {
   ActivityIndicator,
   Modal,
   NativeModules,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
   TurboModuleRegistry,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import { colors, typography, spacing } from '../theme/tokens';

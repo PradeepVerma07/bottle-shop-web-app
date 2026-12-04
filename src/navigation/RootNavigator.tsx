@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, SafeAreaView, StatusBar, Platform } from 'react-native';
+import { View, StyleSheet, StatusBar } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Header } from '../components/Header';
 import { HomeScreen } from '../screens/HomeScreen';
 import { CollectionsScreen } from '../screens/CollectionsScreen';
@@ -14,25 +15,35 @@ import { colors } from '../theme/tokens';
 import { Product } from '../types/shopify';
 import { AgeGateModal } from '../components/AgeGateModal';
 import { NavigationDrawer } from '../components/NavigationDrawer';
-import { useCart } from '../context/CartContext';
-import { useWishlist } from '../context/WishlistContext';
+
+const COLLECTION_TITLES: Record<string, string> = {
+  all: 'All products',
+  wine: 'Wine',
+  spirits: 'Spirits',
+  beer: 'Beer',
+  'ready-to-drink': 'Ready to drink',
+  gifts: 'Gifts',
+  deals: 'Deals',
+};
 
 export const RootNavigator: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [activeCollection, setActiveCollection] = useState<{ handle: string; title: string }>({
     handle: 'wine',
-    title: 'WINE',
+    title: 'Wine',
   });
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isSearchActive, setIsSearchActive] = useState<boolean>(false);
   const [isOrderHistoryActive, setIsOrderHistoryActive] = useState<boolean>(false);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
 
-  // Navigation handlers
   const handleNavigateToCollection = (handle: string, title?: string) => {
-    setActiveCollection({ handle, title: title || handle.toUpperCase() });
+    const cleanHandle = handle.toLowerCase();
+    const resolvedTitle = title || COLLECTION_TITLES[cleanHandle] || handle;
+    setActiveCollection({ handle: cleanHandle, title: resolvedTitle });
     setSelectedProduct(null);
     setIsSearchActive(false);
+    setIsOrderHistoryActive(false);
     setActiveTab('shop');
   };
 
@@ -47,20 +58,29 @@ export const RootNavigator: React.FC = () => {
   const handleOpenWishlist = () => {
     setSelectedProduct(null);
     setIsSearchActive(false);
+    setIsOrderHistoryActive(false);
     setActiveTab('saved');
   };
 
   const handleOpenCart = () => {
     setSelectedProduct(null);
     setIsSearchActive(false);
+    setIsOrderHistoryActive(false);
     setActiveTab('cart');
   };
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+  const handleGoHome = () => {
+    setSelectedProduct(null);
+    setIsSearchActive(false);
+    setIsOrderHistoryActive(false);
+    setActiveTab('home');
+  };
 
-      {/* Persistent App Header on all screens matching Shopify 1:1 */}
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.background} translucent={false} />
+
+      {/* Persistent App Header on all screens matching Shopify bottle_header 1:1 */}
       <Header
         showBack={Boolean(selectedProduct || isSearchActive || isOrderHistoryActive)}
         onBack={() => {
@@ -68,6 +88,7 @@ export const RootNavigator: React.FC = () => {
           else if (isOrderHistoryActive) setIsOrderHistoryActive(false);
           else if (isSearchActive) setIsSearchActive(false);
         }}
+        onLogoPress={handleGoHome}
         onOpenWishlist={handleOpenWishlist}
         onOpenAccount={() => {
           setSelectedProduct(null);
@@ -86,6 +107,7 @@ export const RootNavigator: React.FC = () => {
             product={selectedProduct}
             onBack={() => setSelectedProduct(null)}
             onSelectRecommended={(p) => setSelectedProduct(p)}
+            onNavigateToCollection={handleNavigateToCollection}
             onNavigateToCart={() => {
               setSelectedProduct(null);
               setActiveTab('cart');
@@ -110,31 +132,24 @@ export const RootNavigator: React.FC = () => {
           <CollectionsScreen
             collectionHandle={activeCollection.handle}
             collectionTitle={activeCollection.title}
+            onSelectCollection={handleNavigateToCollection}
+            onNavigateHome={handleGoHome}
             onSelectProduct={handleSelectProduct}
             onOpenSearch={handleOpenSearch}
           />
         ) : activeTab === 'saved' ? (
           <WishlistScreen
             onSelectProduct={handleSelectProduct}
-            onExploreCatalog={() => {
-              setActiveCollection({ handle: 'wine', title: 'WINE' });
-              setActiveTab('shop');
-            }}
+            onExploreCatalog={() => handleNavigateToCollection('all', 'All products')}
           />
         ) : activeTab === 'cart' ? (
           <CartScreen
-            onContinueShopping={() => {
-              setActiveCollection({ handle: 'wine', title: 'WINE' });
-              setActiveTab('shop');
-            }}
+            onContinueShopping={() => handleNavigateToCollection('all', 'All products')}
           />
         ) : (
           <AccountScreen
             onNavigateToOrderHistory={() => setIsOrderHistoryActive(true)}
-            onNavigateToShop={() => {
-              setActiveCollection({ handle: 'wine', title: 'WINE' });
-              setActiveTab('shop');
-            }}
+            onNavigateToShop={() => handleNavigateToCollection('all', 'All products')}
           />
         )}
       </View>
@@ -150,7 +165,7 @@ export const RootNavigator: React.FC = () => {
         }}
       />
 
-      {/* Slide-out Navigation Drawer Menu */}
+      {/* Slide-out Navigation Drawer Menu (1:1 Shopify BottleMobileMenu) */}
       <NavigationDrawer
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
@@ -168,18 +183,8 @@ export const RootNavigator: React.FC = () => {
           setIsOrderHistoryActive(false);
           setIsSearchActive(true);
         }}
-        onNavigateToStory={() => {
-          setSelectedProduct(null);
-          setIsSearchActive(false);
-          setIsOrderHistoryActive(false);
-          setActiveTab('home');
-        }}
-        onNavigateToAll={() => {
-          setActiveCollection({ handle: 'wine', title: 'ALL PRODUCTS' });
-          setSelectedProduct(null);
-          setIsSearchActive(false);
-          setActiveTab('shop');
-        }}
+        onNavigateToStory={handleGoHome}
+        onNavigateToAll={() => handleNavigateToCollection('all', 'All products')}
       />
 
       {/* Legal 21+ Age Gate Modal */}

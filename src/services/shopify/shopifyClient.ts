@@ -162,18 +162,48 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
     }));
   }
 
+  private applyClientFilters(products: Product[], filters?: CatalogFilterState): Product[] {
+    if (!filters) return products;
+    return products.filter((p) => {
+      if (filters.wineType) {
+        const needle = filters.wineType.toLowerCase();
+        const hay = `${p.title} ${p.productType} ${p.description} ${(p.tags || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      if (filters.bottleSize) {
+        const sizeNeedle = filters.bottleSize.toLowerCase().replace(/\s+/g, '');
+        const hasSize =
+          (p.bottleSizes || []).some((s) => s.toLowerCase().replace(/\s+/g, '').includes(sizeNeedle)) ||
+          p.title.toLowerCase().replace(/\s+/g, '').includes(sizeNeedle);
+        if (!hasSize) return false;
+      }
+      if (filters.priceRange) {
+        const [minP, maxP] = filters.priceRange;
+        const price = parseFloat(p.variants[0]?.price?.amount || '0');
+        if (price < minP || price > maxP) return false;
+      }
+      return true;
+    });
+  }
+
   async getProducts(options?: {
     collectionHandle?: string;
     first?: number;
     after?: string;
+    sortKey?: 'CREATED_AT' | 'BEST_SELLING' | 'PRICE' | 'TITLE';
+    reverse?: boolean;
     filters?: CatalogFilterState;
   }): Promise<{ products: Product[]; hasNextPage: boolean; endCursor?: string }> {
-    const first = options?.first || 20;
+    const first = options?.first || 40;
 
     let query: string;
-    let variables: Record<string, any> = { first, after: options?.after || null };
+    const variables: Record<string, any> = { first, after: options?.after || null };
 
-    if (options?.collectionHandle && options.collectionHandle !== 'all') {
+    if (
+      options?.collectionHandle &&
+      options.collectionHandle !== 'all' &&
+      options.collectionHandle !== 'deals'
+    ) {
       query = `
         query GetProductsByCollection($handle: String!, $first: Int!, $after: String) {
           collection(handle: $handle) {
@@ -211,6 +241,10 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                           amount
                           currencyCode
                         }
+                        compareAtPrice {
+                          amount
+                          currencyCode
+                        }
                         selectedOptions {
                           name
                           value
@@ -242,16 +276,18 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
       const rawProducts = data.collection.products.edges.map((e: any) =>
         this.mapShopifyProduct(e.node)
       );
-      const eligible = filterEligibleProducts(rawProducts);
+      const eligible = this.applyClientFilters(filterEligibleProducts(rawProducts), options?.filters);
       return {
         products: eligible,
         hasNextPage: data.collection.products.pageInfo.hasNextPage,
         endCursor: data.collection.products.pageInfo.endCursor,
       };
     } else {
+      variables.sortKey = options?.sortKey || 'CREATED_AT';
+      variables.reverse = options?.reverse ?? true;
       query = `
-        query GetProducts($first: Int!, $after: String) {
-          products(first: $first, after: $after) {
+        query GetProducts($first: Int!, $after: String, $sortKey: ProductSortKeys, $reverse: Boolean) {
+          products(first: $first, after: $after, sortKey: $sortKey, reverse: $reverse) {
             pageInfo {
               hasNextPage
               endCursor
@@ -285,6 +321,10 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
                         amount
                         currencyCode
                       }
+                      compareAtPrice {
+                        amount
+                        currencyCode
+                      }
                       selectedOptions {
                         name
                         value
@@ -308,8 +348,18 @@ export class ShopifyStorefrontProvider implements CatalogProvider {
         }
       `;
       const data = await this.executeGraphQL<{ products: any }>(query, variables);
-      const rawProducts = data.products.edges.map((e: any) => this.mapShopifyProduct(e.node));
-      const eligible = filterEligibleProducts(rawProducts);
+      let rawProducts = data.products.edges.map((e: any) => this.mapShopifyProduct(e.node));
+      if (options?.collectionHandle === 'deals') {
+        const onSale = rawProducts.filter((p: Product) => {
+          const v = p.variants[0];
+          return (
+            v?.compareAtPrice?.amount &&
+            parseFloat(v.compareAtPrice.amount) > parseFloat(v.price.amount)
+          );
+        });
+        rawProducts = onSale;
+      }
+      const eligible = this.applyClientFilters(filterEligibleProducts(rawProducts), options?.filters);
       return {
         products: eligible,
         hasNextPage: data.products.pageInfo.hasNextPage,

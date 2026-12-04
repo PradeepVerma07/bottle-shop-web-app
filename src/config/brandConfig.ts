@@ -1,5 +1,5 @@
 // Bottle Shop Brand & Editable Content Configuration
-// All content and sections are typed and aligned 1:1 with eazf8k-q9.myshopify.com
+// All content, assets, and sections are aligned 1:1 with https://eazf8k-q9.myshopify.com/
 
 export interface HeroSlideConfig {
   id: string;
@@ -18,6 +18,7 @@ export interface HeroSlideConfig {
 export interface CollectionShortcut {
   id: string;
   title: string;
+  displayTitle: string;
   handle: string;
   imageUrl: string;
   categoryFilter?: string;
@@ -28,6 +29,11 @@ export interface BrandConfig {
   tagline: string;
   location: string;
   establishedYear: string;
+  logoUrl: string;
+  mobileMenuBgUrl: string;
+  newsletterBackgroundUrl: string;
+  footerBackgroundUrl: string;
+  collectionBannerUrl: string;
   heroSlides: HeroSlideConfig[];
   heroBanner: {
     eyebrow?: string;
@@ -79,9 +85,19 @@ export interface BrandConfig {
 
 export const BRAND_CONFIG: BrandConfig = {
   storeName: 'THE BOTTLE SHOP',
-  tagline: 'Fine Wines, Rare Spirits & Craft Brews',
+  tagline: 'Good drinks. Great people.',
   location: 'Longmeadow, MA',
   establishedYear: '1963',
+  logoUrl:
+    'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Sep_28_2026_03_28_33_PM.png?v=1795090848&width=600',
+  mobileMenuBgUrl:
+    'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-mobile-menu-bg.jpg?v=168084211858428281461795691317',
+  newsletterBackgroundUrl:
+    'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-newsletter.png?v=97741520103511741641795086170',
+  footerBackgroundUrl:
+    'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-footer.png?v=146269863569665859001795086170',
+  collectionBannerUrl:
+    'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-collection-wine.jpg?v=172598215047549141481795433706',
   heroSlides: [
     {
       id: 'slide-1',
@@ -92,8 +108,8 @@ export const BRAND_CONFIG: BrandConfig = {
       description:
         'A true icon. Rich character, unmatched craftsmanship, and a favorite among collectors for a reason.',
       ctaText: "SHOP BLANTON'S",
-      categoryTarget: 'spirits',
-      categoryLabel: 'Spirits',
+      categoryTarget: 'all',
+      categoryLabel: 'All products',
       accentBadge: 'Bold Heritage. Exceptional Taste. · Kentucky, USA',
       imageUrl:
         'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-hero.png?v=126436154627231367121795086168',
@@ -101,8 +117,8 @@ export const BRAND_CONFIG: BrandConfig = {
     {
       id: 'slide-2',
       counter: '02 / 03',
-      eyebrow: 'A BOTTLE FOR EVERY TABLE',
-      titleWhite: 'A GREAT\nPOUR.',
+      eyebrow: 'A BOTTLE FOR\nEVERY TABLE',
+      titleWhite: 'A GREAT POUR.',
       titleGold: 'AN EVEN BETTER\nEVENING.',
       description:
         'An old favorite or a new discovery. Find the wine that turns a simple evening into something worth sharing.',
@@ -110,12 +126,12 @@ export const BRAND_CONFIG: BrandConfig = {
       categoryTarget: 'wine',
       categoryLabel: 'Wine',
       imageUrl:
-        'https://eazf8k-q9.myshopify.com/cdn/shop/files/6e6ee7b2-ec54-4abd-a34f-55ff64e8ecdd.png?v=1795589674&width=2400',
+        'https://eazf8k-q9.myshopify.com/cdn/shop/files/6e6ee7b2-ec54-4abd-a34f-55ff64e8ecdd.png?v=1795589674&width=1200',
     },
     {
       id: 'slide-3',
       counter: '03 / 03',
-      eyebrow: 'HERE FOR THE GOOD TIMES',
+      eyebrow: 'HERE FOR THE\nGOOD TIMES',
       titleWhite: 'COLD BEER.',
       titleGold: 'WARM COMPANY.\nGOOD TIMES.',
       description:
@@ -124,7 +140,7 @@ export const BRAND_CONFIG: BrandConfig = {
       categoryTarget: 'beer',
       categoryLabel: 'Beer',
       imageUrl:
-        'https://eazf8k-q9.myshopify.com/cdn/shop/files/a29fcd9f-aea4-4f69-a7d1-007386c0c050.png?v=1795589786&width=2400',
+        'https://eazf8k-q9.myshopify.com/cdn/shop/files/a29fcd9f-aea4-4f69-a7d1-007386c0c050.png?v=1795589786&width=1200',
     },
   ],
   heroBanner: {
@@ -139,47 +155,53 @@ export const BRAND_CONFIG: BrandConfig = {
   collectionGrid: [
     {
       id: 'wine',
-      title: 'WINE',
+      title: 'Wine',
+      displayTitle: 'WINE',
       handle: 'wine',
       imageUrl:
-        'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_20_2026_06_35_47_PM.png?v=1795179966&width=2400',
+        'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_20_2026_06_35_47_PM.png?v=1795179966&width=900',
       categoryFilter: 'wine',
     },
     {
       id: 'spirits',
-      title: 'SPIRITS',
+      title: 'Spirits',
+      displayTitle: 'SPIRITS',
       handle: 'spirits',
       imageUrl:
-        'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_20_2026_06_36_25_PM-1.png?v=1795180295&width=2400',
+        'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Nov_20_2026_06_36_25_PM-1.png?v=1795180295&width=900',
       categoryFilter: 'spirits',
     },
     {
       id: 'beer',
-      title: 'BEER',
+      title: 'Beer',
+      displayTitle: 'BEER',
       handle: 'beer',
       imageUrl:
-        'https://eazf8k-q9.myshopify.com/cdn/shop/files/89bffd03-1181-4e36-a225-f623840d0748.png?v=1795180274&width=2400',
+        'https://eazf8k-q9.myshopify.com/cdn/shop/files/89bffd03-1181-4e36-a225-f623840d0748.png?v=1795180274&width=900',
       categoryFilter: 'beer',
     },
     {
       id: 'ready-to-drink',
-      title: 'READY TO DRINK',
+      title: 'Ready to drink',
+      displayTitle: 'READY\nTO DRINK',
       handle: 'ready-to-drink',
       imageUrl:
-        'https://eazf8k-q9.myshopify.com/cdn/shop/files/74825788-a03b-4f7a-8c19-b8eb7ac5768d.png?v=1795180124&width=2400',
+        'https://eazf8k-q9.myshopify.com/cdn/shop/files/74825788-a03b-4f7a-8c19-b8eb7ac5768d.png?v=1795180124&width=900',
       categoryFilter: 'ready-to-drink',
     },
     {
       id: 'gifts',
-      title: 'GIFTS',
+      title: 'Gifts',
+      displayTitle: 'GIFTS',
       handle: 'gifts',
       imageUrl:
-        'https://eazf8k-q9.myshopify.com/cdn/shop/files/gift.png?v=1795180317&width=2400',
+        'https://eazf8k-q9.myshopify.com/cdn/shop/files/gift.png?v=1795180317&width=900',
       categoryFilter: 'gifts',
     },
     {
       id: 'deals',
-      title: 'DEALS',
+      title: 'Deals',
+      displayTitle: 'DEALS',
       handle: 'deals',
       imageUrl:
         'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-shop-banner.png?v=159998620910620631981795091577',
@@ -200,24 +222,24 @@ export const BRAND_CONFIG: BrandConfig = {
   },
   trustBadges: [
     {
-      icon: 'cube-outline',
+      icon: 'car-outline',
       title: 'Free Shipping',
-      description: 'On orders over $99',
+      description: 'On Orders $100+',
     },
     {
       icon: 'shield-checkmark-outline',
       title: 'Secure Payment',
-      description: 'Shopify encrypted',
+      description: '& Checkout',
     },
     {
-      icon: 'sparkles-outline',
-      title: 'Premium Packaging',
-      description: 'Temperature controlled',
+      icon: 'gift-outline',
+      title: 'Premium',
+      description: 'Packaging',
     },
   ],
   heritageStory: {
     eyebrow: 'A LOCAL STORY. A LASTING LEGACY.',
-    headline: 'ROOTED IN LONGMEADOW SINCE 1963.',
+    headline: 'ROOTED IN\nLONGMEADOW\nSINCE 1963.',
     caption: 'Longmeadow, 1963',
     body: "For over 60 years, The Bottle Shop has been more than a store — it's part of the Longmeadow community. We're proud to bring people together through great wines, spirits and beers from around the world.",
     ctaText: 'OUR STORY',
@@ -227,7 +249,7 @@ export const BRAND_CONFIG: BrandConfig = {
       'https://eazf8k-q9.myshopify.com/cdn/shop/t/2/assets/bs-parchment.png?v=153312615236018986231795086170',
   },
   gatheringBanner: {
-    headline: 'GOOD DRINKS BRING PEOPLE TOGETHER.',
+    headline: 'GOOD DRINKS\nBRING PEOPLE\nTOGETHER.',
     body: "From quiet nights to big celebrations, we're here to help you find the perfect bottle for life's best moments.",
     ctaText: 'EXPLORE OUR COLLECTION',
     categoryTarget: 'all',

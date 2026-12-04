@@ -105,12 +105,13 @@ const styles = StyleSheet.create({
     color: colors.textInverse,
   },
   title: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: '900',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 28,
+    fontWeight: '400',
     color: colors.textPrimary,
     textAlign: 'center',
-    letterSpacing: 1.5,
-    lineHeight: 28,
+    letterSpacing: 0.8,
+    lineHeight: 32,
   },
   location: {
     fontSize: typography.fontSizes.xs,

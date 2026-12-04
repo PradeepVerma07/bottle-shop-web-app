@@ -124,10 +124,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   headerTitle: {
-    fontSize: 28,
-    fontWeight: '900',
+    fontFamily: typography.fontFamilyDisplay,
+    fontSize: 30,
+    fontWeight: '400',
     color: colors.textPrimary,
-    letterSpacing: 2,
+    letterSpacing: 0.8,
   },
   headerCount: {
     fontSize: 13,
@@ -149,13 +150,13 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   imageBox: {
-    width: 100,
-    height: 120,
-    backgroundColor: colors.parchment,
-    borderRadius: borderRadius.sm,
+    width: 96,
+    height: 116,
+    backgroundColor: '#211B13',
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 6,
+    padding: 8,
   },
   bottleImage: {
     width: '100%',

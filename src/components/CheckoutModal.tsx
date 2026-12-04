@@ -479,10 +479,10 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: typography.fontSizes.lg,
-    fontWeight: '900',
+    fontSize: 22,
+    fontWeight: '400',
     color: colors.textPrimary,
-    letterSpacing: 1.2,
+    letterSpacing: 0.8,
   },
   modeSubtitle: {
     fontSize: 11,

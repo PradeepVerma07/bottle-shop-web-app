@@ -6,31 +6,28 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
-  Dimensions,
-  Alert,
+  Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, typography, spacing, borderRadius } from '../theme/tokens';
+import { colors, typography } from '../theme/tokens';
 import { Product, ProductVariant } from '../types/shopify';
-import { SizeSelectionModal } from '../components/SizeSelectionModal';
 import { TrustBadges } from '../components/TrustBadges';
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useProviderState } from '../context/ProviderContext';
+import { ENV } from '../config/env';
 
 interface ProductDetailsScreenProps {
   product: Product;
   onBack: () => void;
   onNavigateToCart: () => void;
   onSelectRecommended?: (product: Product) => void;
+  onNavigateToCollection?: (handle: string, title?: string) => void;
 }
-
-const { width } = Dimensions.get('window');
 
 export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   product,
-  onBack,
   onNavigateToCart,
   onSelectRecommended,
 }) => {
@@ -38,10 +35,42 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { activeProvider } = useProviderState();
   const [recommendations, setRecommendations] = useState<Product[]>([]);
+  const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
+
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(
+    product.variants[0] || {
+      id: 'var-default',
+      title: '750 mL',
+      price: { amount: '0.00', currencyCode: 'USD' },
+      availableForSale: false,
+      selectedOptions: [],
+      bottleSize: '750 mL',
+    }
+  );
+  const [quantity, setQuantity] = useState<number>(1);
+  const [isAdding, setIsAdding] = useState<boolean>(false);
+  const [addedMessage, setAddedMessage] = useState<boolean>(false);
+
+  // Reset state when switching to a recommended product
+  useEffect(() => {
+    setSelectedVariant(
+      product.variants[0] || {
+        id: 'var-default',
+        title: '750 mL',
+        price: { amount: '0.00', currencyCode: 'USD' },
+        availableForSale: false,
+        selectedOptions: [],
+        bottleSize: '750 mL',
+      }
+    );
+    setActiveImageIndex(0);
+    setQuantity(1);
+    setAddedMessage(false);
+  }, [product.id]);
 
   useEffect(() => {
     let isMounted = true;
-    activeProvider.getProducts({ first: 8 }).then((res) => {
+    activeProvider.getProducts({ first: 10 }).then((res) => {
       if (isMounted && res?.products) {
         setRecommendations(res.products.filter((p) => p.id !== product.id).slice(0, 4));
       }
@@ -51,44 +80,43 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
     };
   }, [product.id, activeProvider]);
 
-  // Selected variant state
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(
-    product.variants[0] || {
-      id: 'var-default',
-      title: '750 mL',
-      price: { amount: '49.99', currencyCode: 'USD' },
-      availableForSale: true,
-      selectedOptions: [],
-      bottleSize: '750 mL',
-    }
-  );
-
-  const [quantity, setQuantity] = useState<number>(1);
-  const [isSizeModalVisible, setIsSizeModalVisible] = useState<boolean>(false);
-  const [isAdding, setIsAdding] = useState<boolean>(false);
-  const [addedMessage, setAddedMessage] = useState<boolean>(false);
-
   const wishlisted = isWishlisted(product.id);
   const isSoldOut =
     selectedVariant.availableForSale === false || product.availableForSale === false;
-  const priceAmount = parseFloat(selectedVariant.price.amount).toFixed(2);
-  // Extract size label: prefer explicit variant bottle size, or extract from product title if 'Default Title'
+  const priceAmount = parseFloat(selectedVariant.price.amount || '0').toFixed(2);
+  const compareAmount = selectedVariant.compareAtPrice?.amount;
+  const isSale = Boolean(
+    compareAmount && parseFloat(compareAmount) > parseFloat(selectedVariant.price.amount || '0')
+  );
+
   const extractSizeFromTitle = (title: string): string | null => {
     const match = title.match(/\b(\d+(\.\d+)?\s*(ml|l|fl\s*oz))\b/i);
     return match ? match[0] : null;
   };
 
-  const rawSize = selectedVariant.bottleSize || selectedVariant.title;
-  const sizeLabel =
-    rawSize && rawSize !== 'Default Title'
-      ? rawSize
-      : extractSizeFromTitle(product.title) || product.bottleSizes?.[0] || '750 mL';
+  const getVariantLabel = (v: ProductVariant): string => {
+    const raw = v.bottleSize || v.title;
+    if (raw && raw !== 'Default Title') return raw;
+    return extractSizeFromTitle(product.title) || product.bottleSizes?.[0] || '750 mL';
+  };
+
+  const sizeLabel = getVariantLabel(selectedVariant);
+
+  const galleryImages =
+    product.images && product.images.length > 0
+      ? product.images
+      : product.featuredImage
+      ? [product.featuredImage]
+      : [
+          {
+            url: 'https://cdn.shopify.com/s/files/1/0762/3825/8269/files/0057900055-01.png?v=1795252972',
+          },
+        ];
 
   const mainImageUrl =
+    galleryImages[activeImageIndex]?.url ||
     selectedVariant.image?.url ||
-    product.featuredImage?.url ||
-    product.images[0]?.url ||
-    'https://cdn.shopify.com/s/files/1/0762/3825/8269/files/0057900055-01.png?v=1795252972';
+    galleryImages[0].url;
 
   const handleAddToCart = async () => {
     if (isSoldOut) return;
@@ -120,6 +148,19 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
     onNavigateToCart();
   };
 
+  const handleShare = async () => {
+    const shareUrl = `https://${ENV.shopifyStoreDomain}/products/${product.handle}`;
+    try {
+      await Share.share({
+        title: product.title,
+        message: `${product.title} — ${shareUrl}`,
+        url: shareUrl,
+      });
+    } catch {
+      // Ignore share cancellation
+    }
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -127,211 +168,256 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Bottle Hero Image Showcase */}
-        <View style={styles.imageShowcase}>
-          <Image
-            source={{ uri: mainImageUrl }}
-            style={styles.heroBottleImage}
-            resizeMode="contain"
-          />
+        {/* 1. Square Bottle Media Gallery (.bs-product-media-gallery --ratio: 1.0) */}
+        <View style={styles.galleryWrapper}>
+          <View style={styles.mediaSquare}>
+            <Image
+              source={{ uri: mainImageUrl }}
+              style={styles.heroBottleImage}
+              resizeMode="contain"
+            />
+
+            {/* Top-Right Wishlist Circle (.bs-wishlist-heart) */}
+            <TouchableOpacity
+              style={styles.galleryHeartBtn}
+              onPress={() => toggleWishlist(product)}
+              activeOpacity={0.8}
+              accessibilityLabel={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            >
+              <Ionicons
+                name={wishlisted ? 'heart' : 'heart-outline'}
+                size={22}
+                color={wishlisted ? '#E0B571' : '#F4EBD9'}
+              />
+            </TouchableOpacity>
+          </View>
+
+          {/* Thumbnail Strip when multiple product images exist */}
+          {galleryImages.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.thumbnailRow}
+            >
+              {galleryImages.map((img, idx) => {
+                const isActive = idx === activeImageIndex;
+                return (
+                  <TouchableOpacity
+                    key={`${img.url}-${idx}`}
+                    style={[styles.thumbBox, isActive && styles.thumbBoxActive]}
+                    onPress={() => setActiveImageIndex(idx)}
+                    activeOpacity={0.85}
+                  >
+                    <Image
+                      source={{ uri: img.url }}
+                      style={styles.thumbImg}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
         </View>
 
-        {/* 2. Product Information Panel */}
+        {/* 2. Product Info Container (#MainContent[data-template=product] .product__info-container) */}
         <View style={styles.infoPanel}>
-          {/* Breadcrumb & Vendor matching Shopify */}
-          <View style={styles.breadcrumbRow}>
-            <Text style={styles.breadcrumbLink}>Shop</Text>
-            <Text style={styles.breadcrumbSep}>›</Text>
-            <Text style={styles.breadcrumbCurrent}>{product.productType || 'Cellar'}</Text>
-          </View>
-
-          <Text style={styles.vendorLabel}>
-            {(product.vendor || 'THE BOTTLE SHOP').toUpperCase()}
+          {/* Vendor caption (My Store / Vendor) */}
+          <Text style={styles.vendorCaption}>
+            {(product.vendor || 'My Store').toUpperCase()}
           </Text>
 
-          {/* Title */}
+          {/* Anton H1 Product Title */}
           <Text style={styles.productTitle}>{product.title.toUpperCase()}</Text>
 
-          {/* Price & Rating Row (Price left, Rating right per Section E - Phase 5) */}
-          <View style={styles.priceRatingRow}>
-            <View>
-              <Text style={styles.priceValue}>${priceAmount}</Text>
-              <Text style={styles.regionSubtitle}>
-                {product.region || `${product.vendor} · ${product.productType || 'Fine Beverage'}`}
-              </Text>
+          {/* Glass Price & Review Card (.bs-price-review-card matching Shopify 1:1) */}
+          <View style={styles.priceReviewCard}>
+            <View style={styles.priceCardLeft}>
+              {isSale && compareAmount && (
+                <Text style={styles.comparePriceStrike}>
+                  ${parseFloat(compareAmount).toFixed(2)}
+                </Text>
+              )}
+              <Text style={styles.priceCardAmount}>${priceAmount} USD</Text>
             </View>
 
-            {product.rating && (
-              <View style={styles.ratingBadgeContainer}>
-                <Ionicons name="star" size={14} color={colors.ratingStar} />
-                <Text style={styles.ratingScore}>{product.rating.formatted}</Text>
-                {product.rating.reviewCount && (
-                  <Text style={styles.ratingCount}>({product.rating.reviewCount})</Text>
-                )}
-              </View>
-            )}
+            {product.rating ? (
+              <>
+                <View style={styles.priceCardDivider} />
+                <View style={styles.priceCardRight}>
+                  <Text style={styles.priceCardStars}>★★★★★</Text>
+                  <Text style={styles.priceCardCount}>
+                    {product.rating.formatted}
+                    {product.rating.reviewCount ? ` (${product.rating.reviewCount})` : ''}
+                  </Text>
+                </View>
+              </>
+            ) : null}
           </View>
 
-          {/* Shopify Stock Status Indicator */}
-          <View style={styles.stockStatusRow}>
-            <View
-              style={[
-                styles.stockDot,
-                isSoldOut ? styles.stockDotSoldOut : styles.stockDotInStock,
-              ]}
-            />
-            <Text
-              style={[
-                styles.stockStatusText,
-                isSoldOut ? styles.stockStatusTextSoldOut : styles.stockStatusTextInStock,
-              ]}
-            >
-              {isSoldOut ? 'Sold out in store' : 'In stock · Ready for local pickup or shipping'}
+          <Text style={styles.taxesCaption}>Taxes included.</Text>
+
+          {/* Size Variant Pills (.bs-product-size-options) */}
+          <View style={styles.sizeSection}>
+            <Text style={styles.sizeLegend}>
+              Size: <Text style={styles.sizeSelectedValue}>{sizeLabel}</Text>
             </Text>
+            <View style={styles.sizePillsWrap}>
+              {(product.variants.length > 0 ? product.variants : [selectedVariant]).map((v) => {
+                const label = getVariantLabel(v);
+                const selected = v.id === selectedVariant.id;
+                const unavailable = v.availableForSale === false;
+                return (
+                  <TouchableOpacity
+                    key={v.id}
+                    style={[
+                      styles.sizePill,
+                      selected && styles.sizePillSelected,
+                      unavailable && styles.sizePillUnavailable,
+                    ]}
+                    onPress={() => setSelectedVariant(v)}
+                    activeOpacity={0.85}
+                  >
+                    <Text
+                      style={[
+                        styles.sizePillText,
+                        selected && styles.sizePillTextSelected,
+                        unavailable && !selected && styles.sizePillTextUnavailable,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
 
-          {/* 3. Bottle Size Selector Dropdown Box */}
-          <TouchableOpacity
-            style={styles.sizePickerBox}
-            onPress={() => setIsSizeModalVisible(true)}
-            activeOpacity={0.8}
-            accessibilityLabel={`Bottle size, currently ${sizeLabel}. Tap to change.`}
-          >
-            <Text style={styles.sizePickerText}>{sizeLabel}</Text>
-            <Ionicons name="chevron-down" size={18} color={colors.textPrimary} />
-          </TouchableOpacity>
+          {/* Shopify Buy Box (.bs-product-buy-box): Qty Pill + Add To Cart Pill + Buy Now */}
+          <View style={styles.buyBoxRow}>
+            {/* Left Pill Stepper (.bs-qty-pill) */}
+            <View style={styles.qtyPill}>
+              <TouchableOpacity
+                style={styles.qtyBtn}
+                onPress={() => setQuantity(Math.max(1, quantity - 1))}
+                accessibilityLabel="Decrease quantity"
+              >
+                <Text style={styles.qtyBtnText}>−</Text>
+              </TouchableOpacity>
+              <Text style={styles.qtyValueText}>{quantity}</Text>
+              <TouchableOpacity
+                style={styles.qtyBtn}
+                onPress={() => setQuantity(quantity + 1)}
+                accessibilityLabel="Increase quantity"
+              >
+                <Text style={styles.qtyBtnText}>+</Text>
+              </TouchableOpacity>
+            </View>
 
-          {/* 4. Tasting Notes Card */}
+            {/* Right Add to Cart / Sold Out Pill (.bs-add-to-cart-pill) */}
+            <TouchableOpacity
+              style={[
+                styles.addToCartPill,
+                isSoldOut && styles.addToCartPillDisabled,
+                addedMessage && styles.addToCartPillAdded,
+              ]}
+              onPress={handleAddToCart}
+              disabled={isAdding || isSoldOut}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name="cart-outline"
+                size={18}
+                color={isSoldOut ? '#8C8172' : '#FFFFFF'}
+              />
+              <Text
+                style={[
+                  styles.addToCartPillText,
+                  isSoldOut && styles.addToCartPillTextDisabled,
+                ]}
+              >
+                {isSoldOut
+                  ? 'SOLD OUT'
+                  : addedMessage
+                  ? 'ADDED TO CART'
+                  : 'ADD TO CART'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Gold Buy It Now Button (.bs-buy-now-fallback-btn) */}
+          {!isSoldOut && (
+            <TouchableOpacity
+              style={styles.buyNowBtn}
+              onPress={handleBuyNow}
+              activeOpacity={0.88}
+            >
+              <Ionicons name="flash" size={16} color="#15120E" />
+              <Text style={styles.buyNowBtnText}>BUY IT NOW</Text>
+            </TouchableOpacity>
+          )}
+
+          {/* 3-Column Trust Badges (.bs-trust-badges) */}
+          <TrustBadges />
+
+          {/* Tasting Notes (when metafield present) */}
           {product.tastingNotes && (
             <View style={styles.tastingNotesCard}>
-              <View style={styles.glassIconContainer}>
-                <Ionicons name="wine-outline" size={26} color={colors.gold} />
-              </View>
-              <View style={styles.tastingNotesContent}>
+              <Ionicons name="wine-outline" size={24} color="#D6AD74" />
+              <View style={{ flex: 1 }}>
                 <Text style={styles.tastingNotesHeading}>TASTING NOTES</Text>
                 <Text style={styles.tastingNotesBody}>{product.tastingNotes}</Text>
               </View>
             </View>
           )}
 
-          {/* Description */}
-          {product.description && (
-            <View style={styles.descriptionSection}>
-              <Text style={styles.sectionTitle}>ABOUT THIS BOTTLE</Text>
-              <Text style={styles.descriptionBody}>{product.description}</Text>
+          {/* Product Description (.product__description.rte) */}
+          {product.description ? (
+            <View style={styles.descriptionBlock}>
+              <Text style={styles.descriptionText}>{product.description}</Text>
             </View>
-          )}
+          ) : null}
 
-          {/* Trust Badges: Free Shipping, Secure Payment, Premium Packaging */}
-          <TrustBadges />
+          {/* Share Button matching Shopify PDP */}
+          <TouchableOpacity
+            style={styles.shareLinkRow}
+            onPress={handleShare}
+            activeOpacity={0.75}
+          >
+            <Ionicons name="share-outline" size={16} color="#F4EBD9" />
+            <Text style={styles.shareLinkText}>Share</Text>
+          </TouchableOpacity>
 
-          {/* Quantity and Actions Bar */}
-          {!isSoldOut && (
-            <View style={styles.quantityRow}>
-              <Text style={styles.quantityLabel}>Quantity</Text>
-              <View style={styles.stepperContainer}>
-                <TouchableOpacity
-                  style={styles.stepperBtn}
-                  onPress={() => setQuantity(Math.max(1, quantity - 1))}
-                >
-                  <Ionicons name="remove" size={16} color={colors.textPrimary} />
-                </TouchableOpacity>
-                <Text style={styles.quantityNumber}>{quantity}</Text>
-                <TouchableOpacity
-                  style={styles.stepperBtn}
-                  onPress={() => setQuantity(quantity + 1)}
-                >
-                  <Ionicons name="add" size={16} color={colors.textPrimary} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-
-          {/* Action Buttons: Add to Cart + Wishlist Heart */}
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={[
-                styles.addToCartBtn,
-                isSoldOut && styles.soldOutBtn,
-                addedMessage && styles.addedBtn,
-              ]}
-              onPress={handleAddToCart}
-              disabled={isAdding || isSoldOut}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.addToCartText, isSoldOut && styles.soldOutBtnText]}>
-                {isSoldOut ? 'SOLD OUT' : addedMessage ? '✓ ADDED TO CART' : 'Add to cart'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.heartBtn, wishlisted && styles.heartBtnActive]}
-              onPress={() => toggleWishlist(product)}
-              activeOpacity={0.8}
-              accessibilityLabel="Save to wishlist"
-            >
-              <Ionicons
-                name={wishlisted ? 'heart' : 'heart-outline'}
-                size={24}
-                color={wishlisted ? colors.gold : colors.textPrimary}
-              />
-            </TouchableOpacity>
-          </View>
-
-          {/* Buy Now Button (Only available when in stock) */}
-          {!isSoldOut && (
-            <TouchableOpacity
-              style={styles.buyNowBtn}
-              onPress={handleBuyNow}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.buyNowText}>BUY NOW</Text>
-            </TouchableOpacity>
-          )}
-
-          {isSoldOut && (
-            <View style={styles.soldOutNoticeCard}>
-              <Ionicons name="information-circle-outline" size={20} color="#D4A373" />
-              <Text style={styles.soldOutNoticeText}>
-                This bottle is currently out of stock. Please check back soon or browse our other cellar selections.
-              </Text>
-            </View>
-          )}
-
-          {/* Recommended Products: One more good pour */}
+          {/* Related Products Carousel (.bs-recommendations--mobile-carousel) */}
           {recommendations.length > 0 && (
             <View style={styles.recommendationsSection}>
-              <View style={styles.recHeaderBox}>
+              <View style={styles.recEyebrowRow}>
                 <Text style={styles.recEyebrow}>ONE MORE GOOD POUR</Text>
-                <Text style={styles.recTitle}>YOU MAY ALSO LIKE</Text>
+                <View style={styles.recEyebrowLine} />
               </View>
+              <Text style={styles.recHeading}>YOU MAY ALSO LIKE</Text>
 
-              <View style={styles.recGrid}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={256}
+                decelerationRate="fast"
+                contentContainerStyle={styles.recCarouselTrack}
+              >
                 {recommendations.map((rec) => (
-                  <View key={rec.id} style={styles.recCol}>
+                  <View key={rec.id} style={styles.recCardWrap}>
                     <ProductCard
                       product={rec}
+                      carouselMode
                       onPress={() => onSelectRecommended?.(rec)}
                     />
                   </View>
                 ))}
-              </View>
+              </ScrollView>
             </View>
           )}
         </View>
-
-        <View style={{ height: 32 }} />
       </ScrollView>
-
-      {/* Bottle Size Selection Modal */}
-      <SizeSelectionModal
-        visible={isSizeModalVisible}
-        onClose={() => setIsSizeModalVisible(false)}
-        productTitle={product.title}
-        variants={product.variants}
-        selectedVariantId={selectedVariant.id}
-        onSelectVariant={(v) => setSelectedVariant(v)}
-      />
     </View>
   );
 };
@@ -339,350 +425,373 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  topBarTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-  },
-  iconBtn: {
-    padding: spacing.xs,
+    backgroundColor: '#15120E',
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: spacing.hero,
+    paddingBottom: 32,
   },
-  imageShowcase: {
+
+  // 1. Media Gallery
+  galleryWrapper: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+  },
+  mediaSquare: {
     width: '100%',
-    height: 340,
-    backgroundColor: colors.surface,
+    aspectRatio: 1,
+    backgroundColor: '#18120A',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(214, 173, 116, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    padding: 20,
+    position: 'relative',
   },
   heroBottleImage: {
     width: '100%',
     height: '100%',
   },
+  galleryHeartBtn: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(21, 18, 14, 0.86)',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 173, 116, 0.47)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbnailRow: {
+    gap: 10,
+    paddingTop: 10,
+  },
+  thumbBox: {
+    width: 68,
+    height: 68,
+    borderRadius: 8,
+    backgroundColor: '#18120A',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 173, 116, 0.25)',
+    padding: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbBoxActive: {
+    borderColor: '#D6AD74',
+    borderWidth: 2,
+  },
+  thumbImg: {
+    width: '100%',
+    height: '100%',
+  },
+
+  // 2. Product Info
   infoPanel: {
-    padding: spacing.lg,
-    backgroundColor: colors.background,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+  },
+  vendorCaption: {
+    fontFamily: typography.fontFamilyBodySemiBold,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    color: 'rgba(244, 235, 217, 0.72)',
+    marginBottom: 6,
   },
   productTitle: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: 22,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: 1.2,
-    lineHeight: 28,
+    fontWeight: '400',
+    fontSize: 32,
+    lineHeight: 34,
+    color: '#F4EBD9',
+    textTransform: 'uppercase',
   },
-  priceRatingRow: {
+
+  // Price & Review Card (.bs-price-review-card)
+  priceReviewCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  priceValue: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: colors.gold,
-  },
-  regionSubtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  ratingBadgeContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.surfaceElevated,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
-    borderRadius: borderRadius.sm,
+    flexWrap: 'wrap',
+    paddingVertical: 15,
+    paddingHorizontal: 18,
+    backgroundColor: 'rgba(26, 21, 14, 0.85)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(214, 173, 116, 0.35)',
+    borderRadius: 14,
+    marginTop: 14,
+    marginBottom: 8,
   },
-  ratingScore: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  ratingCount: {
-    fontSize: 11,
-    color: colors.textSecondary,
-  },
-  sizePickerBox: {
+  priceCardLeft: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.md,
-  },
-  sizePickerText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  tastingNotesCard: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.goldDark,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    alignItems: 'center',
-  },
-  glassIconContainer: {
-    marginRight: spacing.md,
-  },
-  tastingNotesContent: {
-    flex: 1,
-  },
-  tastingNotesHeading: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: colors.gold,
-    letterSpacing: 1.2,
-    marginBottom: 2,
-  },
-  tastingNotesBody: {
-    fontSize: 13,
-    color: colors.textPrimary,
-    lineHeight: 18,
-  },
-  descriptionSection: {
-    marginVertical: spacing.sm,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textSecondary,
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  descriptionBody: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 20,
-  },
-  quantityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginVertical: spacing.md,
-  },
-  quantityLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  stepperContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  stepperBtn: {
-    padding: spacing.sm,
-  },
-  quantityNumber: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    paddingHorizontal: spacing.md,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.sm,
-  },
-  addToCartBtn: {
-    flex: 1,
-    backgroundColor: colors.gold,
-    paddingVertical: 14,
-    borderRadius: borderRadius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addedBtn: {
-    backgroundColor: colors.success,
-  },
-  addToCartText: {
-    fontSize: typography.fontSizes.base,
-    fontWeight: '900',
-    color: colors.textInverse,
-    letterSpacing: 0.5,
-  },
-  heartBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: borderRadius.sm,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heartBtnActive: {
-    borderColor: colors.gold,
-  },
-  buyNowBtn: {
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    paddingVertical: 12,
-    borderRadius: borderRadius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-  },
-  buyNowText: {
-    fontSize: typography.fontSizes.sm,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 1.5,
-  },
-  stockStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     gap: 8,
-    marginTop: 8,
-    marginBottom: 4,
   },
-  stockDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  comparePriceStrike: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 17,
+    color: '#A09789',
+    textDecorationLine: 'line-through',
   },
-  stockDotInStock: {
-    backgroundColor: '#48BB78',
+  priceCardAmount: {
+    fontFamily: typography.fontFamilyBodyExtraBold,
+    fontSize: 26,
+    color: '#FFFFFF',
   },
-  stockDotSoldOut: {
-    backgroundColor: '#E53E3E',
+  priceCardDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: 'rgba(214, 173, 116, 0.35)',
+    marginHorizontal: 16,
   },
-  stockStatusText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  stockStatusTextInStock: {
-    color: '#48BB78',
-  },
-  stockStatusTextSoldOut: {
-    color: '#E53E3E',
-  },
-  soldOutBtn: {
-    backgroundColor: '#2D231B',
-    borderWidth: 1,
-    borderColor: '#4A3B2E',
-  },
-  soldOutBtnText: {
-    color: '#8C7765',
-    letterSpacing: 1.2,
-  },
-  soldOutNoticeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(212, 163, 115, 0.12)',
-    padding: spacing.md,
-    borderRadius: borderRadius.sm,
-    marginTop: spacing.md,
-    borderWidth: 1,
-    borderColor: 'rgba(212, 163, 115, 0.25)',
-  },
-  soldOutNoticeText: {
-    flex: 1,
-    fontSize: 12,
-    color: '#D4A373',
-    lineHeight: 18,
-  },
-  breadcrumbRow: {
+  priceCardRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 6,
+    marginLeft: 'auto',
   },
-  breadcrumbLink: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  breadcrumbSep: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  breadcrumbCurrent: {
-    fontSize: 11,
-    color: colors.gold,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  vendorLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 1.5,
-    marginBottom: 4,
-  },
-  recommendationsSection: {
-    marginTop: spacing.xl,
-    paddingTop: spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  recHeaderBox: {
-    marginBottom: spacing.md,
-  },
-  recEyebrow: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.gold,
+  priceCardStars: {
+    fontSize: 14,
+    color: '#D6AD74',
     letterSpacing: 1.5,
   },
-  recTitle: {
-    fontFamily: typography.fontFamilyDisplay,
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: 1.5,
-    marginTop: 2,
+  priceCardCount: {
+    fontFamily: typography.fontFamilyBodyMedium,
+    fontSize: 13,
+    color: '#C5BCAC',
   },
-  recGrid: {
+  taxesCaption: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 12,
+    color: 'rgba(244, 235, 217, 0.72)',
+    marginBottom: 16,
+  },
+
+  // Size Variant Pills
+  sizeSection: {
+    marginBottom: 18,
+  },
+  sizeLegend: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 13,
+    color: 'rgba(244, 235, 217, 0.8)',
+    marginBottom: 8,
+  },
+  sizeSelectedValue: {
+    fontFamily: typography.fontFamilyBodyBold,
+    color: '#F4EBD9',
+  },
+  sizePillsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: 8,
   },
-  recCol: {
-    width: '48%',
-    marginBottom: spacing.sm,
+  sizePill: {
+    paddingVertical: 9,
+    paddingHorizontal: 18,
+    borderRadius: 40,
+    borderWidth: 1,
+    borderColor: 'rgba(214, 173, 116, 0.5)',
+    backgroundColor: '#15120E',
+  },
+  sizePillSelected: {
+    backgroundColor: '#F4EBD9',
+    borderColor: '#F4EBD9',
+  },
+  sizePillUnavailable: {
+    opacity: 0.75,
+  },
+  sizePillText: {
+    fontFamily: typography.fontFamilyBodySemiBold,
+    fontSize: 13,
+    color: '#F4EBD9',
+  },
+  sizePillTextSelected: {
+    color: '#15120E',
+    fontFamily: typography.fontFamilyBodyBold,
+  },
+  sizePillTextUnavailable: {
+    textDecorationLine: 'line-through',
+  },
+
+  // Buy Box (.bs-buy-box__row)
+  buyBoxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  qtyPill: {
+    width: 112,
+    height: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    backgroundColor: '#15120E',
+    borderWidth: 1.5,
+    borderColor: 'rgba(214, 173, 116, 0.45)',
+    borderRadius: 9999,
+  },
+  qtyBtn: {
+    width: 30,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyBtnText: {
+    fontFamily: typography.fontFamilyBodySemiBold,
+    fontSize: 19,
+    color: '#F4EBD9',
+  },
+  qtyValueText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 15,
+    color: '#FFFFFF',
+  },
+  addToCartPill: {
+    flex: 1,
+    height: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#15120E',
+    borderWidth: 1.5,
+    borderColor: '#D6AD74',
+    borderRadius: 9999,
+    paddingHorizontal: 12,
+  },
+  addToCartPillAdded: {
+    backgroundColor: 'rgba(90, 138, 98, 0.28)',
+    borderColor: colors.success,
+  },
+  addToCartPillDisabled: {
+    backgroundColor: '#231C15',
+    borderColor: '#3D3429',
+  },
+  addToCartPillText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 12,
+    letterSpacing: 1.1,
+    color: '#FFFFFF',
+    textTransform: 'uppercase',
+  },
+  addToCartPillTextDisabled: {
+    color: '#8C8172',
+  },
+  buyNowBtn: {
+    width: '100%',
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#D6AD74',
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+  buyNowBtnText: {
+    fontFamily: typography.fontFamilyBodyExtraBold,
+    fontSize: 13.5,
+    letterSpacing: 1.2,
+    color: '#15120E',
+    textTransform: 'uppercase',
+  },
+
+  // Tasting Notes & Description
+  tastingNotesCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#1C1610',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 173, 116, 0.35)',
+    borderRadius: 10,
+    padding: 14,
+    marginTop: 18,
+  },
+  tastingNotesHeading: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 10.5,
+    letterSpacing: 1.2,
+    color: '#D6AD74',
+    marginBottom: 2,
+  },
+  tastingNotesBody: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: '#F4EBD9',
+  },
+  descriptionBlock: {
+    marginTop: 20,
+  },
+  descriptionText: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 14,
+    lineHeight: 21,
+    color: 'rgba(244, 235, 217, 0.85)',
+  },
+  shareLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginTop: 16,
+    paddingVertical: 4,
+  },
+  shareLinkText: {
+    fontFamily: typography.fontFamilyBodyMedium,
+    fontSize: 13,
+    color: '#F4EBD9',
+  },
+
+  // Recommendations Carousel
+  recommendationsSection: {
+    marginTop: 28,
+    paddingTop: 22,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(214, 173, 116, 0.25)',
+  },
+  recEyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 4,
+  },
+  recEyebrow: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 10,
+    letterSpacing: 1.3,
+    color: '#D6AD74',
+  },
+  recEyebrowLine: {
+    width: 36,
+    height: 1,
+    backgroundColor: '#D6AD74',
+    opacity: 0.65,
+  },
+  recHeading: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontWeight: '400',
+    fontSize: 28,
+    lineHeight: 30,
+    color: '#F4EBD9',
+    textTransform: 'uppercase',
+    marginBottom: 14,
+  },
+  recCarouselTrack: {
+    paddingRight: 18,
+    paddingBottom: 6,
+    gap: 12,
+  },
+  recCardWrap: {
+    width: 244,
   },
 });

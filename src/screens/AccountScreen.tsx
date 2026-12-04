@@ -1341,10 +1341,10 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontFamily: typography.fontFamilyDisplay,
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '400',
     color: colors.textPrimary,
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   modalOrderLine: {
     paddingVertical: 10,

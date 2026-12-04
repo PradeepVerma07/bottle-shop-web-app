@@ -1,13 +1,15 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image, Platform, Text } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Image, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme/tokens';
+import { typography } from '../theme/tokens';
+import { BRAND_CONFIG } from '../config/brandConfig';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 
 interface HeaderProps {
   showBack?: boolean;
   onBack?: () => void;
+  onLogoPress?: () => void;
   onOpenWishlist?: () => void;
   onOpenAccount?: () => void;
   onOpenCart?: () => void;
@@ -17,6 +19,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   showBack = false,
   onBack,
+  onLogoPress,
   onOpenWishlist,
   onOpenAccount,
   onOpenCart,
@@ -28,52 +31,57 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.mainRow}>
-        {/* Left Side: Hamburger menu (or Back button when in nested view) */}
+        {/* Left: Hamburger menu (or Back button when in nested view) */}
         <View style={styles.leftCol}>
           {showBack ? (
             <TouchableOpacity
               onPress={onBack}
-              style={styles.iconBtn}
+              style={styles.menuBtn}
               accessibilityLabel="Go back"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <Ionicons name="arrow-back" size={26} color="#F4EBD9" />
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               onPress={onOpenMenu}
-              style={styles.iconBtn}
+              style={styles.menuBtn}
               accessibilityLabel="Main navigation"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Ionicons name="menu-outline" size={28} color="#F4EBD9" />
+              <Ionicons name="menu-outline" size={29} color="#F4EBD9" />
             </TouchableOpacity>
           )}
         </View>
 
-        {/* Center: The Bottle Shop Official Vintage Seal Logo (Exact 1:1 match with Shopify, NO subtitle) */}
-        <View style={styles.centerCol}>
+        {/* Center: Exact Shopify 84px Vintage Seal Logo */}
+        <TouchableOpacity
+          style={styles.centerLogoWrap}
+          onPress={onLogoPress}
+          activeOpacity={0.85}
+          accessibilityLabel="The Bottle Shop Home"
+        >
           <Image
-            source={{
-              uri: 'https://eazf8k-q9.myshopify.com/cdn/shop/files/ChatGPT_Image_Sep_28_2026_03_28_33_PM.png?v=1795090848&width=2400',
-            }}
+            source={{ uri: BRAND_CONFIG.logoUrl }}
             style={styles.realHeaderLogo}
             resizeMode="contain"
           />
-        </View>
+        </TouchableOpacity>
 
-        {/* Right Side Actions: 1. Wishlist Heart, 2. Account, 3. Cart with gold badge (Exact Shopify order) */}
+        {/* Right: 1. Wishlist Heart, 2. Account, 3. Cart with gold count bubble */}
         <View style={styles.rightActionsRow}>
           {onOpenWishlist && (
             <TouchableOpacity
               onPress={onOpenWishlist}
               style={styles.iconBtn}
               accessibilityLabel="View wishlist"
-              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
-              <Ionicons name="heart-outline" size={23} color="#F4EBD9" />
+              <Ionicons name="heart-outline" size={22} color="#F4EBD9" />
               {wishlistCount > 0 && (
-                <View style={styles.badgeDot} />
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>{wishlistCount}</Text>
+                </View>
               )}
             </TouchableOpacity>
           )}
@@ -83,9 +91,9 @@ export const Header: React.FC<HeaderProps> = ({
               onPress={onOpenAccount}
               style={styles.iconBtn}
               accessibilityLabel="Your account"
-              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
-              <Ionicons name="person-outline" size={23} color="#F4EBD9" />
+              <Ionicons name="person-outline" size={22} color="#F4EBD9" />
             </TouchableOpacity>
           )}
 
@@ -93,12 +101,12 @@ export const Header: React.FC<HeaderProps> = ({
             <TouchableOpacity
               onPress={onOpenCart}
               style={styles.iconBtn}
-              accessibilityLabel="Your shopping bag"
-              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+              accessibilityLabel={`Your shopping bag (${itemCount})`}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
             >
-              <Ionicons name="cart-outline" size={23} color="#F4EBD9" />
-              <View style={styles.cartCountBadge}>
-                <Text style={styles.cartCountText}>{itemCount}</Text>
+              <Ionicons name="cart-outline" size={22} color="#F4EBD9" />
+              <View style={styles.countBadge}>
+                <Text style={styles.countBadgeText}>{itemCount}</Text>
               </View>
             </TouchableOpacity>
           )}
@@ -112,8 +120,7 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: '#15120E',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(189, 162, 118, 0.33)',
-    paddingTop: Platform.OS === 'ios' ? 6 : 4,
+    borderBottomColor: 'rgba(189, 162, 118, 0.33)', // #bda27655
     zIndex: 100,
   },
   mainRow: {
@@ -121,61 +128,60 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    height: 82,
+    height: 92, // 84px logo + 4px top + 4px bottom matching Shopify mobile header
+    position: 'relative',
   },
   leftCol: {
-    width: 60,
+    width: 102,
     alignItems: 'flex-start',
     justifyContent: 'center',
   },
-  centerCol: {
+  menuBtn: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  centerLogoWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   realHeaderLogo: {
     width: 84,
-    height: 72,
+    height: 76,
   },
   rightActionsRow: {
+    width: 102,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: 8,
-    minWidth: 90,
+    gap: 2,
   },
   iconBtn: {
-    width: 34,
+    width: 33,
     height: 42,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
-  badgeDot: {
-    position: 'absolute',
-    top: 6,
-    right: 4,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: '#D6AD74',
-  },
-  cartCountBadge: {
+  countBadge: {
     position: 'absolute',
     top: 3,
-    right: 0,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 8.5,
+    right: -1,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
     backgroundColor: '#D6AD74',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 2,
+    paddingHorizontal: 3,
   },
-  cartCountText: {
-    fontSize: 10,
-    fontWeight: '900',
+  countBadgeText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 9.5,
     color: '#15120E',
     textAlign: 'center',
+    lineHeight: 11,
   },
 });

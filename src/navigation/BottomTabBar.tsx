@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, typography, spacing } from '../theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, typography } from '../theme/tokens';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 
@@ -58,9 +59,11 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
 }) => {
   const { itemCount } = useCart();
   const { wishlistCount } = useWishlist();
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? 16 : 8);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingBottom: bottomPad }]}>
       {TABS.map((tab) => {
         const isActive = activeTab === tab.key;
         const iconName = isActive ? tab.iconActive : tab.iconInactive;
@@ -84,7 +87,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
             accessibilityLabel={`${tab.label} tab`}
           >
             <View style={styles.iconWrapper}>
-              <Ionicons name={iconName} size={22} color={iconColor} />
+              <Ionicons name={iconName} size={21} color={iconColor} />
               {badgeCount > 0 && (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>
@@ -98,7 +101,6 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               {tab.label}
             </Text>
 
-            {/* Subtle Gold Underline Indicator for Active Tab */}
             {isActive && <View style={styles.activeIndicator} />}
           </TouchableOpacity>
         );
@@ -110,11 +112,10 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
+    backgroundColor: '#15120E',
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: 'rgba(214, 173, 116, 0.28)',
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
     justifyContent: 'space-around',
     alignItems: 'center',
   },
@@ -129,19 +130,19 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: typography.fontFamilyBodySemiBold,
+    fontSize: 10.5,
     color: colors.textSecondary,
     marginTop: 3,
   },
   tabLabelActive: {
+    fontFamily: typography.fontFamilyBodyBold,
     color: colors.gold,
-    fontWeight: '800',
   },
   activeIndicator: {
     position: 'absolute',
-    bottom: -6,
-    width: 24,
+    bottom: -4,
+    width: 22,
     height: 2,
     backgroundColor: colors.gold,
     borderRadius: 1,
@@ -149,18 +150,18 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: -4,
-    right: -8,
+    right: -9,
     backgroundColor: colors.gold,
-    borderRadius: 7,
-    minWidth: 14,
-    height: 14,
+    borderRadius: 8,
+    minWidth: 15,
+    height: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 2,
+    paddingHorizontal: 3,
   },
   badgeText: {
-    fontSize: 8,
-    fontWeight: '900',
-    color: colors.textInverse,
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 9,
+    color: '#15120E',
   },
 });

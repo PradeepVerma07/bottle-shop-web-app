@@ -15,6 +15,8 @@ export interface CatalogProvider {
     collectionHandle?: string;
     first?: number;
     after?: string;
+    sortKey?: 'CREATED_AT' | 'BEST_SELLING' | 'PRICE' | 'TITLE';
+    reverse?: boolean;
     filters?: CatalogFilterState;
   }): Promise<{ products: Product[]; hasNextPage: boolean; endCursor?: string }>;
   getProductByHandle(handle: string): Promise<Product | null>;
