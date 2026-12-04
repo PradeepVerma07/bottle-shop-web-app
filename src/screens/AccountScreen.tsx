@@ -19,7 +19,6 @@ import { CustomerOrder } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
 import { useAuth } from '../context/AuthContext';
 import { DEMO_ORDERS } from '../services/shopify/demoData';
-import { getOAuthRedirectUri } from '../services/shopify/customerAuth';
 
 interface AccountScreenProps {
   onNavigateToOrderHistory: () => void;
@@ -28,11 +27,16 @@ interface AccountScreenProps {
   onNavigateToProfile?: () => void;
 }
 
+const CUSTOMER_PORTAL_URL = `https://${ENV.shopifyStoreDomain.replace(
+  '.myshopify.com',
+  '.account.myshopify.com'
+)}`;
+
 export const AccountScreen: React.FC<AccountScreenProps> = ({
   onNavigateToOrderHistory,
   onNavigateToShop,
 }) => {
-  const { isDemo, activeProvider, toggleDemoMode } = useProviderState();
+  const { isDemo, activeProvider } = useProviderState();
   const {
     user,
     session,
@@ -41,7 +45,6 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     authError,
     customerClientId,
     clearAuthError,
-    setCustomerClientId,
     signInWithShopifyOAuth,
     signInDemoPatron,
     signOut,
@@ -61,16 +64,6 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Customer Account API Client ID setup state
-  const [showOAuthSetup, setShowOAuthSetup] = useState(false);
-  const [clientIdDraft, setClientIdDraft] = useState(customerClientId);
-  const [clientIdSavedNotice, setClientIdSavedNotice] = useState(false);
-
-  useEffect(() => {
-    setClientIdDraft(customerClientId);
-  }, [customerClientId]);
-
-  // Reset login step when mode or auth state changes
   useEffect(() => {
     if (!isAuthenticated) {
       setLoginStep('email');
@@ -104,7 +97,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
         if (isMounted) setOrders(Array.isArray(data) ? data : []);
       })
       .catch((err) => {
-        console.warn('Failed to load Shopify customer orders:', err);
+        console.warn('Failed to load customer orders:', err);
         if (isMounted) setOrders([]);
       })
       .finally(() => {
@@ -116,12 +109,20 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     };
   }, [isAuthenticated, isDemo, session, activeProvider]);
 
-  const redirectUri = getOAuthRedirectUri();
   const combinedError = formError || authError;
 
   const handleConfirmSignOut = async () => {
     setSignOutModalVisible(false);
     await signOut();
+  };
+
+  const openCustomerPortal = async () => {
+    try {
+      await Linking.openURL(CUSTOMER_PORTAL_URL);
+    } catch (err) {
+      console.warn('Unable to open account portal:', err);
+      setFormError('Could not open sign-in page. Please try again.');
+    }
   };
 
   const handleSignInWithShop = async () => {
@@ -131,14 +132,11 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
       await signInDemoPatron(inputEmail.trim() || undefined);
       return;
     }
-    if (!customerClientId) {
-      setShowOAuthSetup(true);
-      setFormError(
-        'Enter your Shopify Customer Account Client ID below to sign in with Shop or Gmail.'
-      );
+    if (customerClientId) {
+      await signInWithShopifyOAuth(undefined, inputEmail.trim() || undefined);
       return;
     }
-    await signInWithShopifyOAuth(undefined, inputEmail.trim() || undefined);
+    await openCustomerPortal();
   };
 
   const handleEmailContinue = async () => {
@@ -160,9 +158,8 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
       return;
     }
 
-    // Without Client ID yet, show authentic 6-digit step / OAuth setup explanation
-    setLoginStep('code');
-    setShowOAuthSetup(true);
+    // Seamlessly open the store's official Shopify customer account verification page
+    await openCustomerPortal();
   };
 
   const handleVerifyCodeSubmit = async () => {
@@ -171,7 +168,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
 
     if (isDemo) {
       if (verificationCode.trim().length < 6) {
-        setFormError('Enter any 6-digit demo code (for example, 123456) to continue.');
+        setFormError('Enter any 6-digit verification code to continue.');
         return;
       }
       setIsSubmitting(true);
@@ -188,32 +185,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
       return;
     }
 
-    setShowOAuthSetup(true);
-    setFormError(
-      'Save your Shopify Customer Account API Client ID below (or open Shopify Portal) to receive real 6-digit verification codes in your email.'
-    );
-  };
-
-  const handleSaveClientIdAndConnect = async () => {
-    if (!clientIdDraft.trim()) {
-      setFormError('Paste your Customer Account API Client ID from Shopify Admin.');
-      return;
-    }
-    setFormError(null);
-    clearAuthError();
-    await setCustomerClientId(clientIdDraft.trim());
-    setClientIdSavedNotice(true);
-    setTimeout(() => setClientIdSavedNotice(false), 2500);
-    await signInWithShopifyOAuth(clientIdDraft.trim(), inputEmail.trim() || undefined);
-  };
-
-  const handleOpenShopifyAccountPortal = async () => {
-    const portalUrl = `https://${ENV.shopifyStoreDomain.replace('.myshopify.com', '.account.myshopify.com')}`;
-    try {
-      await Linking.openURL(portalUrl);
-    } catch (err) {
-      console.warn('Unable to open Shopify account portal:', err);
-    }
+    await openCustomerPortal();
   };
 
   const handleOpenPolicy = async (path: string) => {
@@ -237,10 +209,10 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
 
   const authBadgeText =
     session?.authMethod === 'customer-account-api'
-      ? 'Shopify Verified'
+      ? 'Verified Member'
       : session?.authMethod === 'storefront'
-      ? 'Storefront Member'
-      : 'Demo Mode';
+      ? 'Member'
+      : 'Member';
 
   const addresses = user?.addresses?.length
     ? user.addresses
@@ -253,12 +225,11 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
       {isLoading && !isAuthenticated ? (
         <View style={styles.loadingCard}>
           <ActivityIndicator size="large" color={colors.gold} />
-          <Text style={styles.loadingText}>Connecting to Shopify Account...</Text>
+          <Text style={styles.loadingText}>Signing you in...</Text>
         </View>
       ) : isAuthenticated && user ? (
-        /* ================= AUTHENTICATED SHOPIFY-STYLE PORTAL (Orders | Profile) ================= */
+        /* ================= AUTHENTICATED CUSTOMER PORTAL (Orders | Profile) ================= */
         <View style={styles.portalContainer}>
-          {/* Portal Top Header matching Shopify Customer Portal */}
           <View style={styles.portalHeader}>
             <View style={styles.portalUserRow}>
               <View style={styles.avatarCircle}>
@@ -331,7 +302,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
               {ordersLoading ? (
                 <View style={styles.portalCardCentered}>
                   <ActivityIndicator size="small" color={colors.gold} />
-                  <Text style={styles.mutedSubtext}>Loading your Shopify orders...</Text>
+                  <Text style={styles.mutedSubtext}>Loading your orders...</Text>
                 </View>
               ) : orders.length === 0 ? (
                 <View style={styles.portalCardCentered}>
@@ -441,8 +412,8 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
               <View style={styles.portalCard}>
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.cardEyebrow}>ADDRESSES</Text>
-                  <TouchableOpacity onPress={handleOpenShopifyAccountPortal}>
-                    <Text style={styles.expandLink}>Shopify Portal ↗</Text>
+                  <TouchableOpacity onPress={openCustomerPortal}>
+                    <Text style={styles.expandLink}>Manage addresses ↗</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -471,26 +442,14 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                       {addr.phone && <Text style={styles.addressPhone}>{addr.phone}</Text>}
                     </View>
                   ))
-                ) : isDemo ? (
-                  <View style={[styles.addressItemBox, { marginBottom: 0 }]}>
-                    <View style={styles.addressBadgeRow}>
-                      <Text style={styles.addressName}>{user.displayName}</Text>
-                      <View style={styles.defaultBadge}>
-                        <Text style={styles.defaultBadgeText}>DEFAULT</Text>
-                      </View>
-                    </View>
-                    <Text style={styles.addressLine}>923 Shaker Road</Text>
-                    <Text style={styles.addressLine}>Longmeadow, MA 01106</Text>
-                    <Text style={styles.addressPhone}>{user.phone || '(413) 555-0123'}</Text>
-                  </View>
                 ) : (
                   <Text style={styles.mutedSubtext}>
-                    No addresses added yet. Add a delivery address during checkout or in your Shopify Portal.
+                    No saved addresses yet. Addresses used at checkout will appear here.
                   </Text>
                 )}
               </View>
 
-              {/* Sign Out Button inside Profile */}
+              {/* Sign Out Button */}
               <TouchableOpacity
                 style={styles.profileSignOutBtn}
                 onPress={() => setSignOutModalVisible(true)}
@@ -503,12 +462,10 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
           )}
         </View>
       ) : (
-        /* ================= SIGNED-OUT VIEW (Shopify New Customer Accounts UI) ================= */
+        /* ================= SIGNED-OUT VIEW (Clean Shopify Customer Sign-In) ================= */
         <View style={styles.loginOuter}>
-          {/* Shopify Login Card */}
           <View style={styles.loginCard}>
-            {/* Brand Title */}
-            <Text style={styles.loginBrandName}>The Bottle Shop</Text>
+            <Text style={styles.loginBrandName}>{BRAND_CONFIG.storeName}</Text>
 
             {loginStep === 'email' ? (
               <>
@@ -524,7 +481,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                   </View>
                 )}
 
-                {/* Primary Shop Sign-In Button (Matches Shopify New Customer Accounts) */}
+                {/* Primary Shop Sign-In Button */}
                 <TouchableOpacity
                   style={styles.shopBtn}
                   onPress={handleSignInWithShop}
@@ -542,9 +499,14 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                   <View style={styles.orLine} />
                 </View>
 
-                {/* Email Input + Continue */}
+                {/* Passwordless Email Input + Continue */}
                 <View style={styles.shopifyInputBox}>
-                  <Ionicons name="mail-outline" size={18} color={colors.textMuted} style={{ marginRight: 8 }} />
+                  <Ionicons
+                    name="mail-outline"
+                    size={18}
+                    color={colors.textMuted}
+                    style={{ marginRight: 8 }}
+                  />
                   <TextInput
                     style={styles.shopifyInput}
                     placeholder="Email"
@@ -572,20 +534,9 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                 <Text style={styles.otpHintText}>
                   We'll send a 6-digit verification code to your email — no password needed.
                 </Text>
-
-                {isDemo && (
-                  <TouchableOpacity
-                    style={styles.quickSignInBtn}
-                    onPress={() => signInDemoPatron()}
-                    activeOpacity={0.85}
-                  >
-                    <Ionicons name="flash" size={15} color={colors.gold} />
-                    <Text style={styles.quickSignInText}>ONE-TAP DEMO PATRON SIGN IN</Text>
-                  </TouchableOpacity>
-                )}
               </>
             ) : (
-              /* Step 2: 6-Digit Verification Code Screen (Matches Shopify OTP UI) */
+              /* Step 2: 6-Digit Verification Code Screen */
               <>
                 <Text style={styles.loginTitle}>Enter code</Text>
                 <Text style={styles.loginSubtitle}>
@@ -600,7 +551,12 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                 )}
 
                 <View style={styles.shopifyInputBox}>
-                  <Ionicons name="keypad-outline" size={18} color={colors.textMuted} style={{ marginRight: 8 }} />
+                  <Ionicons
+                    name="keypad-outline"
+                    size={18}
+                    color={colors.textMuted}
+                    style={{ marginRight: 8 }}
+                  />
                   <TextInput
                     style={[styles.shopifyInput, styles.codeInput]}
                     placeholder="6-digit code"
@@ -624,23 +580,9 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                   {isSubmitting ? (
                     <ActivityIndicator color={colors.textInverse} size="small" />
                   ) : (
-                    <Text style={styles.continueBtnText}>
-                      {isDemo || customerClientId ? 'Submit' : 'Open Shopify Login'}
-                    </Text>
+                    <Text style={styles.continueBtnText}>Submit</Text>
                   )}
                 </TouchableOpacity>
-
-                {!isDemo && !customerClientId && (
-                  <TouchableOpacity
-                    style={styles.portalDirectBtn}
-                    onPress={handleOpenShopifyAccountPortal}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.portalDirectText}>
-                      Sign in on eazf8k-q9.account.myshopify.com ↗
-                    </Text>
-                  </TouchableOpacity>
-                )}
 
                 <TouchableOpacity
                   style={styles.switchEmailLink}
@@ -656,71 +598,23 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
             )}
           </View>
 
-          {/* OAuth PKCE Client ID Setup Drawer (Preserved cleanly below card) */}
-          {!isDemo && (
-            <View style={styles.oauthCard}>
-              <View style={styles.oauthMetaRow}>
-                <TouchableOpacity
-                  onPress={() => setShowOAuthSetup((prev) => !prev)}
-                  style={styles.oauthSetupLinkBtn}
-                >
-                  <Ionicons name="key-outline" size={14} color={colors.gold} />
-                  <Text style={styles.oauthSetupLinkText}>
-                    {customerClientId
-                      ? 'Shopify OAuth Client ID Configured'
-                      : 'Setup Shopify OAuth Client ID'}
-                  </Text>
-                  <Ionicons
-                    name={showOAuthSetup ? 'chevron-up' : 'chevron-down'}
-                    size={14}
-                    color={colors.gold}
-                  />
-                </TouchableOpacity>
-
-                <TouchableOpacity onPress={handleOpenShopifyAccountPortal}>
-                  <Text style={styles.portalLinkText}>Web Portal ↗</Text>
-                </TouchableOpacity>
-              </View>
-
-              {showOAuthSetup && (
-                <View style={styles.oauthSetupBox}>
-                  <Text style={styles.oauthSetupTitle}>
-                    SHOPIFY CUSTOMER ACCOUNT OAUTH (PKCE)
-                  </Text>
-                  <Text style={styles.oauthSetupDesc}>
-                    1. In Shopify Admin ({ENV.shopifyStoreDomain}) open Headless / Customer Account API settings.{'\n'}
-                    2. Add Callback URI: {redirectUri}{'\n'}
-                    3. Paste your Customer Account API Client ID below:
-                  </Text>
-
-                  <View style={styles.shopifyInputBox}>
-                    <Ionicons name="key-outline" size={16} color={colors.textMuted} style={{ marginRight: 8 }} />
-                    <TextInput
-                      style={styles.shopifyInput}
-                      placeholder="shp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                      placeholderTextColor={colors.textMuted}
-                      value={clientIdDraft}
-                      onChangeText={setClientIdDraft}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                    />
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.saveClientIdBtn}
-                    onPress={handleSaveClientIdAndConnect}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.saveClientIdBtnText}>
-                      {clientIdSavedNotice ? 'SAVED — REDIRECTING...' : 'SAVE CLIENT ID & SIGN IN'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+          {/* Clean Customer Account Benefits */}
+          <View style={styles.benefitsCard}>
+            <View style={styles.benefitRow}>
+              <Ionicons name="receipt-outline" size={17} color={colors.gold} />
+              <Text style={styles.benefitDesc}>Track orders and view digital receipts anytime.</Text>
             </View>
-          )}
+            <View style={styles.benefitRow}>
+              <Ionicons name="location-outline" size={17} color={colors.gold} />
+              <Text style={styles.benefitDesc}>Faster checkout with saved addresses & pickup options.</Text>
+            </View>
+            <View style={styles.benefitRow}>
+              <Ionicons name="shield-checkmark-outline" size={17} color={colors.gold} />
+              <Text style={styles.benefitDesc}>Protected by encrypted Shopify authentication.</Text>
+            </View>
+          </View>
 
-          {/* Policy Links matching Shopify Customer Portal Footer */}
+          {/* Policy Links */}
           <View style={styles.policyLinksRow}>
             <TouchableOpacity onPress={() => handleOpenPolicy('/policies/privacy-policy')}>
               <Text style={styles.policyLinkText}>Privacy policy</Text>
@@ -732,30 +626,6 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
           </View>
         </View>
       )}
-
-      {/* App Integration Mode (Live vs Demo) */}
-      <View style={styles.settingsSection}>
-        <Text style={styles.settingsHeading}>APP INTEGRATION MODE</Text>
-        <TouchableOpacity
-          style={styles.toggleRow}
-          onPress={toggleDemoMode}
-          activeOpacity={0.8}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={styles.toggleTitle}>
-              {isDemo ? 'Demo Fixtures Mode' : 'Live Shopify Storefront API'}
-            </Text>
-            <Text style={styles.toggleSub}>
-              {isDemo
-                ? 'Using local catalog & simulated 6-digit login.'
-                : 'Connected to eazf8k-q9.myshopify.com Shopify Auth & Storefront API.'}
-            </Text>
-          </View>
-          <View style={[styles.statusIndicator, isDemo ? styles.demoTag : styles.liveTag]}>
-            <Text style={styles.statusText}>{isDemo ? 'DEMO' : 'LIVE'}</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
 
       {/* Footer Location & Heritage */}
       <View style={styles.footer}>
@@ -878,7 +748,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
 
-  // ---------------- SIGNED-OUT SHOPIFY LOGIN PORTAL ----------------
+  // ---------------- SIGNED-OUT LOGIN ----------------
   loginOuter: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.lg,
@@ -994,37 +864,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     marginTop: spacing.sm,
   },
-  quickSignInBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 11,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    backgroundColor: 'rgba(197, 155, 81, 0.08)',
-    marginTop: spacing.md,
-  },
-  quickSignInText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 0.9,
-  },
-  portalDirectBtn: {
-    marginTop: spacing.sm,
-    paddingVertical: 10,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    alignItems: 'center',
-  },
-  portalDirectText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.gold,
-  },
   switchEmailLink: {
     alignItems: 'center',
     marginTop: spacing.md,
@@ -1054,68 +893,25 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 17,
   },
-  oauthCard: {
-    backgroundColor: colors.surface,
-    padding: spacing.md,
+  benefitsCard: {
+    backgroundColor: 'rgba(234, 223, 201, 0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(197, 155, 81, 0.18)',
     borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    padding: spacing.md,
     marginTop: spacing.md,
+    gap: 8,
   },
-  oauthMetaRow: {
+  benefitRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  oauthSetupLinkBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  oauthSetupLinkText: {
+  benefitDesc: {
+    flex: 1,
     fontSize: 12,
-    fontWeight: '700',
-    color: colors.gold,
-  },
-  portalLinkText: {
-    fontSize: 12,
-    fontWeight: '700',
     color: colors.textSecondary,
-    textDecorationLine: 'underline',
-  },
-  oauthSetupBox: {
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  oauthSetupTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  oauthSetupDesc: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    lineHeight: 16,
-    marginBottom: 10,
-  },
-  saveClientIdBtn: {
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    paddingVertical: 10,
-    borderRadius: borderRadius.sm,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  saveClientIdBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.gold,
-    letterSpacing: 1,
+    lineHeight: 17,
   },
   policyLinksRow: {
     flexDirection: 'row',
@@ -1134,7 +930,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
 
-  // ---------------- AUTHENTICATED SHOPIFY ACCOUNT PORTAL ----------------
+  // ---------------- AUTHENTICATED CUSTOMER PORTAL ----------------
   portalContainer: {
     marginBottom: spacing.lg,
   },
@@ -1469,66 +1265,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 
-  // Settings Section
-  settingsSection: {
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  settingsHeading: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.textMuted,
-    letterSpacing: 1.5,
-    marginBottom: spacing.xs,
-    marginLeft: 4,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  toggleTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 2,
-  },
-  toggleSub: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    lineHeight: 15,
-  },
-  statusIndicator: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  demoTag: {
-    backgroundColor: 'rgba(214, 158, 46, 0.2)',
-    borderWidth: 1,
-    borderColor: '#D69E2E',
-  },
-  liveTag: {
-    backgroundColor: 'rgba(72, 187, 120, 0.2)',
-    borderWidth: 1,
-    borderColor: '#48BB78',
-  },
-  statusText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    letterSpacing: 1,
-  },
-
   // Footer
   footer: {
     alignItems: 'center',
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
   },
   footerStarDivider: {
     flexDirection: 'row',

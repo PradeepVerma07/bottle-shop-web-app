@@ -293,7 +293,7 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
             <View style={styles.soldOutNoticeCard}>
               <Ionicons name="information-circle-outline" size={20} color="#D4A373" />
               <Text style={styles.soldOutNoticeText}>
-                This bottle is currently out of stock in our Shopify store inventory. Please check back soon or browse our other cellar selections.
+                This bottle is currently out of stock. Please check back soon or browse our other cellar selections.
               </Text>
             </View>
           )}

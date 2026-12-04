@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
-import { useProviderState } from '../context/ProviderContext';
 
 interface NavigationDrawerProps {
   visible: boolean;
@@ -37,8 +36,6 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onNavigateToSearch,
   onNavigateToStory,
 }) => {
-  const { isDemo, toggleDemoMode } = useProviderState();
-
   const navItems = [
     { title: 'WINE', handle: 'wine', icon: 'wine-outline' },
     { title: 'SPIRITS', handle: 'spirits', icon: 'flame-outline' },
@@ -181,28 +178,6 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               >
                 <Ionicons name="person-outline" size={18} color={colors.gold} />
                 <Text style={styles.quickActionText}>Account</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Integration Mode Switch */}
-            <View style={styles.providerCard}>
-              <Text style={styles.providerCardTitle}>STORE INTEGRATION</Text>
-              <TouchableOpacity
-                style={styles.providerToggleBtn}
-                onPress={toggleDemoMode}
-                activeOpacity={0.8}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.providerToggleText}>
-                    {isDemo ? 'Demo Mode' : 'Live Shopify Storefront'}
-                  </Text>
-                  <Text style={styles.providerToggleSub}>
-                    {isDemo ? 'Tap to switch to Live Storefront' : 'eazf8k-q9.myshopify.com'}
-                  </Text>
-                </View>
-                <View style={[styles.statusTag, isDemo ? styles.demoTag : styles.liveTag]}>
-                  <Text style={styles.statusTagText}>{isDemo ? 'DEMO' : 'LIVE'}</Text>
-                </View>
               </TouchableOpacity>
             </View>
 

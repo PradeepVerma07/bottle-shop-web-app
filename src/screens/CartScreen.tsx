@@ -155,7 +155,7 @@ export const CartScreen: React.FC<CartScreenProps> = ({
                   <Text style={styles.soldOutAlertTitle}>Item(s) Out of Stock</Text>
                 </View>
                 <Text style={styles.soldOutAlertDesc}>
-                  Shopify inventory shows {soldOutLines.length} item(s) in your cart are currently sold out and cannot be ordered.
+                  {soldOutLines.length} item(s) in your cart are currently sold out and cannot be ordered.
                 </Text>
                 <TouchableOpacity
                   style={styles.removeSoldOutBtn}

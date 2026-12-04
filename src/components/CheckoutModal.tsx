@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
 import { useCart } from '../context/CartContext';
 import { useProviderState } from '../context/ProviderContext';
+import { useAuth } from '../context/AuthContext';
 import {
   CheckoutCompletedPayload,
   CheckoutErrorPayload,
@@ -41,6 +42,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 }) => {
   const { cart, subtotal, clearCart, checkoutUrl } = useCart();
   const { isDemo } = useProviderState();
+  const { user } = useAuth();
   const checkoutSheet = useCheckoutSheet();
 
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -242,9 +244,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             <View style={styles.content}>
               <View style={styles.headerRow}>
                 <View>
-                  <Text style={styles.modalTitle}>SHOPIFY CHECKOUT</Text>
+                  <Text style={styles.modalTitle}>ORDER SUMMARY</Text>
                   <Text style={styles.modeSubtitle}>
-                    STORE: eazf8k-q9.myshopify.com
+                    THE BOTTLE SHOP · LONGMEADOW, MA
                   </Text>
                 </View>
                 <TouchableOpacity onPress={handleDismiss} style={styles.closeBtn}>
@@ -253,12 +255,34 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </View>
 
               <ScrollView style={styles.scrollList} showsVerticalScrollIndicator={false}>
-                {/* Delivery Address */}
+                {/* Delivery / Pickup Summary */}
                 <View style={styles.sectionCard}>
-                  <Text style={styles.sectionHeading}>DELIVERY ADDRESS</Text>
-                  <Text style={styles.addressName}>The Bottle Shop Patron</Text>
-                  <Text style={styles.addressLine}>923 Shaker Road</Text>
-                  <Text style={styles.addressLine}>Longmeadow, MA 01106</Text>
+                  <Text style={styles.sectionHeading}>
+                    {user?.defaultAddress ? 'DELIVERY ADDRESS' : 'SHIPPING & PICKUP'}
+                  </Text>
+                  {user?.defaultAddress ? (
+                    <>
+                      <Text style={styles.addressName}>
+                        {user.defaultAddress.name || user.displayName}
+                      </Text>
+                      {user.defaultAddress.address1 && (
+                        <Text style={styles.addressLine}>{user.defaultAddress.address1}</Text>
+                      )}
+                      <Text style={styles.addressLine}>
+                        {[
+                          user.defaultAddress.city,
+                          user.defaultAddress.provinceCode,
+                          user.defaultAddress.zip,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </Text>
+                    </>
+                  ) : (
+                    <Text style={styles.addressLine}>
+                      Delivery address, local Longmeadow store pickup, and 21+ age verification are confirmed on the next step.
+                    </Text>
+                  )}
                 </View>
 
                 {/* Items Summary */}
@@ -322,8 +346,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </Text>
                     <Text style={styles.disclaimerText}>
                       {canUseNativeCheckoutSheet
-                        ? 'Payment details, applicable taxes, shipping, and age verification open directly in-app via Shopify Checkout Sheet Kit.'
-                        : 'Payment details, applicable taxes, shipping, and age verification are securely processed by Shopify on eazf8k-q9.myshopify.com.'}
+                        ? 'Payment details, applicable taxes, shipping, and 21+ age verification open securely in-app.'
+                        : 'Payment details, applicable taxes, shipping, and 21+ age verification are securely processed via Shopify 256-Bit SSL Checkout.'}
                     </Text>
                   </View>
                 </View>
