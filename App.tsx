@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { StyleSheet, View, Text, Platform, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ProviderStateProvider } from './src/context/ProviderContext';
 import { WishlistProvider } from './src/context/WishlistContext';
@@ -46,9 +45,9 @@ class ErrorBoundary extends React.Component<
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
-    // Preload the Ionicons glyph font so every in-app icon renders on first frame in the APK
-    ...Ionicons.font,
-    Anton: require('./assets/fonts/Anton-Regular.ttf'),
+    // Preload the Ionicons glyph font (keys match Ionicons.js 'ionicons' and Android native assets/fonts/ionicons.ttf)
+    ionicons: require('./assets/fonts/ionicons.ttf'),
+    Anton: require('./assets/fonts/Anton.ttf'),
     'Montserrat-Regular': require('./assets/fonts/Montserrat-Regular.ttf'),
     'Montserrat-Medium': require('./assets/fonts/Montserrat-Medium.ttf'),
     'Montserrat-SemiBold': require('./assets/fonts/Montserrat-SemiBold.ttf'),
