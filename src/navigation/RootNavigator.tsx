@@ -131,6 +131,10 @@ export const RootNavigator: React.FC = () => {
         ) : (
           <AccountScreen
             onNavigateToOrderHistory={() => setIsOrderHistoryActive(true)}
+            onNavigateToShop={() => {
+              setActiveCollection({ handle: 'wine', title: 'WINE' });
+              setActiveTab('shop');
+            }}
           />
         )}
       </View>

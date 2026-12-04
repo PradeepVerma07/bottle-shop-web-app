@@ -239,7 +239,10 @@ export async function discoverCustomerAccountApi(): Promise<CustomerAccountApiDi
 // OAuth 2.0 + PKCE Sign In & Token Exchange (New Customer Accounts)
 // ============================================================================
 
-export async function buildShopifyOAuthUrl(explicitClientId?: string): Promise<string> {
+export async function buildShopifyOAuthUrl(
+  explicitClientId?: string,
+  loginHint?: string
+): Promise<string> {
   const clientId = (explicitClientId?.trim() || (await getConfiguredCustomerClientId())).trim();
   if (!clientId) {
     throw new Error(
@@ -275,6 +278,10 @@ export async function buildShopifyOAuthUrl(explicitClientId?: string): Promise<s
     code_challenge: codeChallenge,
     code_challenge_method: 'S256',
   });
+
+  if (loginHint?.trim()) {
+    params.set('login_hint', loginHint.trim());
+  }
 
   return `${openId.authorization_endpoint}?${params.toString()}`;
 }

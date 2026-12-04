@@ -31,7 +31,7 @@ interface AuthContextType {
   customerClientId: string;
   clearAuthError: () => void;
   setCustomerClientId: (clientId: string) => Promise<void>;
-  signInWithShopifyOAuth: (overrideClientId?: string) => Promise<void>;
+  signInWithShopifyOAuth: (overrideClientId?: string, loginHint?: string) => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<void>;
   registerAccount: (
     firstName: string,
@@ -39,7 +39,7 @@ interface AuthContextType {
     email: string,
     password: string
   ) => Promise<void>;
-  signInDemoPatron: () => Promise<void>;
+  signInDemoPatron: (email?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -237,11 +237,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const signInWithShopifyOAuth = useCallback(
-    async (overrideClientId?: string) => {
+    async (overrideClientId?: string, loginHint?: string) => {
       setAuthError(null);
       setIsLoading(true);
       try {
-        const url = await buildShopifyOAuthUrl(overrideClientId || customerClientId);
+        const url = await buildShopifyOAuthUrl(
+          overrideClientId || customerClientId,
+          loginHint
+        );
         if (Platform.OS === 'web' && typeof window !== 'undefined') {
           window.location.assign(url);
         } else {
@@ -354,16 +357,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     [isDemo, activeProvider, persistLiveSession]
   );
 
-  const signInDemoPatron = useCallback(async () => {
-    if (!isDemo) return;
-    await AsyncStorage.setItem(DEMO_AUTH_KEY, 'authenticated');
-    setSession({
-      authMethod: 'demo',
-      accessToken: 'demo-token',
-      expiresAt: Date.now() + 86400000,
-    });
-    setUser(DEMO_CUSTOMER_PROFILE);
-  }, [isDemo]);
+  const signInDemoPatron = useCallback(
+    async (email?: string) => {
+      if (!isDemo) return;
+      await AsyncStorage.setItem(DEMO_AUTH_KEY, 'authenticated');
+      setSession({
+        authMethod: 'demo',
+        accessToken: 'demo-token',
+        expiresAt: Date.now() + 86400000,
+      });
+      setUser({
+        ...DEMO_CUSTOMER_PROFILE,
+        email: email?.trim() || DEMO_CUSTOMER_PROFILE.email,
+      });
+    },
+    [isDemo]
+  );
 
   const signOut = useCallback(async () => {
     setIsLoading(true);
