@@ -74,16 +74,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           resizeMode="cover"
         />
 
-        {/* Left 40% Dark Bottle Stage */}
+        {/* Left Dark Bottle Stage */}
         <View style={styles.listMediaStage}>
           <TouchableOpacity
-            style={styles.mediaTouchFill}
+            style={styles.listTouchFill}
             onPress={onPress}
             activeOpacity={0.88}
           >
             <Image
               source={{ uri: imageUrl }}
-              style={styles.stageImage}
+              style={styles.listStageImage}
               resizeMode="contain"
             />
           </TouchableOpacity>
@@ -93,6 +93,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <Text style={[styles.badgePillText, isSale && !badgeLabel && styles.saleBadgePillText]}>
                 {resolvedBadge}
               </Text>
+            </View>
+          )}
+
+          {product.rating && (
+            <View style={styles.ratingImageChip} pointerEvents="none">
+              <Ionicons name="star" size={11} color="#D6AD74" />
+              <Text style={styles.ratingImageChipText}>{product.rating.formatted}</Text>
             </View>
           )}
 
@@ -111,13 +118,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* Right 60% Parchment Info */}
+        {/* Right Parchment Info */}
         <View style={styles.listInfoBody}>
           <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
             <Text style={styles.listCategoryText} numberOfLines={1}>
               {categoryText}
             </Text>
-            <Text style={styles.listTitleText} numberOfLines={1}>
+            <Text style={styles.listTitleText} numberOfLines={2}>
               {product.title}
             </Text>
             {cleanSnippet ? (
@@ -284,8 +291,6 @@ const styles = StyleSheet.create({
   },
   parchmentTexture: {
     ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
     opacity: 0.55,
   },
   mediaStage: {
@@ -391,7 +396,9 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilyDisplay,
     fontWeight: '400',
     fontSize: 15.5,
-    lineHeight: 19,
+    lineHeight: 20,
+    paddingTop: 2,
+    includeFontPadding: true,
     color: '#15110D',
     textTransform: 'uppercase',
     textAlign: 'center',
@@ -400,7 +407,8 @@ const styles = StyleSheet.create({
   },
   carouselTitleAnton: {
     fontSize: 17,
-    lineHeight: 21,
+    lineHeight: 22,
+    paddingTop: 2,
     marginBottom: 5,
   },
   descSnippet: {
@@ -431,12 +439,15 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilyDisplay,
     fontWeight: '400',
     fontSize: 16,
-    lineHeight: 19,
+    lineHeight: 21,
+    paddingTop: 2,
+    includeFontPadding: true,
     color: '#15110D',
   },
   carouselPriceAnton: {
     fontSize: 18.5,
-    lineHeight: 21,
+    lineHeight: 23,
+    paddingTop: 2,
   },
   comparePrice: {
     fontFamily: typography.fontFamilyBody,
@@ -480,7 +491,7 @@ const styles = StyleSheet.create({
     color: '#F4EEDD',
   },
 
-  // List Card (40% / 60% split matching bottle-product-ui.css)
+  // List Card (compact 38% / 62% horizontal split matching bottle-product-ui.css)
   listCard: {
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -489,7 +500,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 12,
     position: 'relative',
-    minHeight: 152,
+    height: 168,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -497,16 +508,27 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   listMediaStage: {
-    width: '40%',
-    minHeight: 152,
+    width: '38%',
+    height: 168,
     backgroundColor: '#18120A',
     overflow: 'hidden',
     position: 'relative',
   },
+  listTouchFill: {
+    flex: 1,
+    padding: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listStageImage: {
+    width: '100%',
+    height: '100%',
+  },
   listInfoBody: {
-    width: '60%',
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+    width: '62%',
+    height: 168,
+    paddingVertical: 10,
+    paddingHorizontal: 11,
     justifyContent: 'space-between',
     zIndex: 2,
   },
@@ -521,17 +543,19 @@ const styles = StyleSheet.create({
   listTitleText: {
     fontFamily: typography.fontFamilyDisplay,
     fontWeight: '400',
-    fontSize: 16,
-    lineHeight: 19,
+    fontSize: 15.5,
+    lineHeight: 20,
+    paddingTop: 2,
+    includeFontPadding: true,
     color: '#15110D',
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: 3,
   },
   listDescText: {
     fontFamily: typography.fontFamilyBody,
     fontSize: 10.5,
     lineHeight: 14,
     color: '#42382F',
-    marginBottom: 6,
+    marginBottom: 4,
   },
 });
