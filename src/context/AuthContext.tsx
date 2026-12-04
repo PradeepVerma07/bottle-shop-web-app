@@ -7,6 +7,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { Linking, Platform } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CustomerProfile, ShopifyAuthSession } from '../types/shopify';
 import { DEMO_CUSTOMER_PROFILE } from '../services/shopify/demoData';
@@ -16,11 +17,16 @@ import {
   buildShopifyOAuthUrl,
   completeShopifyOAuthCallback,
   getConfiguredCustomerClientId,
+  getOAuthRedirectUri,
   refreshCustomerAccountSession,
   registerWithStorefrontCustomer,
   saveCustomCustomerClientId,
   signInWithStorefrontPassword,
 } from '../services/shopify/customerAuth';
+
+if (Platform.OS !== 'web') {
+  WebBrowser.maybeCompleteAuthSession();
+}
 
 interface AuthContextType {
   user: CustomerProfile | null;
@@ -247,8 +253,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         );
         if (Platform.OS === 'web' && typeof window !== 'undefined') {
           window.location.assign(url);
+          return;
+        }
+
+        const redirectUri = getOAuthRedirectUri();
+        const result = await WebBrowser.openAuthSessionAsync(url, redirectUri);
+        if (result.type === 'success' && result.url) {
+          await handleOAuthUrl(result.url);
         } else {
-          await Linking.openURL(url);
+          setIsLoading(false);
         }
       } catch (err: any) {
         setAuthError(
@@ -257,7 +270,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setIsLoading(false);
       }
     },
-    [customerClientId]
+    [customerClientId, handleOAuthUrl]
   );
 
   const signInWithPassword = useCallback(
@@ -395,7 +408,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           if (Platform.OS === 'web' && typeof window !== 'undefined') {
             window.location.assign(logoutUrl);
           } else {
-            await Linking.openURL(logoutUrl);
+            await WebBrowser.openAuthSessionAsync(logoutUrl, getOAuthRedirectUri());
           }
         }
       }

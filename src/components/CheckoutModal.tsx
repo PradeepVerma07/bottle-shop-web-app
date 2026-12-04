@@ -20,6 +20,7 @@ import {
   CheckoutErrorPayload,
   useCheckoutSheet,
 } from '../services/checkoutSheet';
+import { InAppBrowserModal } from './InAppBrowserModal';
 
 function formatCheckoutOrderId(rawId?: string): string {
   if (!rawId) {
@@ -47,6 +48,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isSheetPresented, setIsSheetPresented] = useState<boolean>(false);
+  const [inAppCheckoutUrl, setInAppCheckoutUrl] = useState<string | null>(null);
   const [completedOrderNumber, setCompletedOrderNumber] = useState<string | null>(null);
   const [isSimulatedOrder, setIsSimulatedOrder] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -163,8 +165,17 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       return;
     }
 
+    if (Platform.OS !== 'web') {
+      setInAppCheckoutUrl(checkoutUrl);
+      return;
+    }
+
     try {
-      await Linking.openURL(checkoutUrl);
+      if (typeof window !== 'undefined' && window.location) {
+        window.location.assign(checkoutUrl);
+      } else {
+        await Linking.openURL(checkoutUrl);
+      }
     } catch (err) {
       console.warn('Could not open Shopify checkout URL', err);
       setCheckoutError('Could not open Shopify checkout URL.');
@@ -193,6 +204,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       presentTimerRef.current = null;
     }
     setIsSheetPresented(false);
+    setInAppCheckoutUrl(null);
     setIsProcessing(false);
     setCheckoutError(null);
     setIsSimulatedOrder(false);
@@ -200,13 +212,26 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     onClose();
   };
 
+  const handleInAppCheckoutUrlChange = async (nextUrl: string) => {
+    if (/\/thank_you\b|\/post_purchase\b/i.test(nextUrl)) {
+      const orderMatch = nextUrl.match(/orders\/([a-zA-Z0-9_-]+)/i);
+      const orderNum = formatCheckoutOrderId(orderMatch?.[1]);
+      setInAppCheckoutUrl(null);
+      setIsSimulatedOrder(false);
+      setCompletedOrderNumber(orderNum);
+      await clearCart();
+      onOrderCompleted?.(orderNum);
+    }
+  };
+
   return (
-    <Modal
-      visible={visible && !isSheetPresented}
-      transparent
-      animationType="slide"
-      onRequestClose={handleDismiss}
-    >
+    <>
+      <Modal
+        visible={visible && !isSheetPresented && !inAppCheckoutUrl}
+        transparent
+        animationType="slide"
+        onRequestClose={handleDismiss}
+      >
       <View style={styles.backdrop}>
         <View style={styles.dialog}>
           {completedOrderNumber ? (
@@ -411,6 +436,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         </View>
       </View>
     </Modal>
+
+    <InAppBrowserModal
+      visible={Boolean(inAppCheckoutUrl)}
+      url={inAppCheckoutUrl}
+      title="SECURE CHECKOUT"
+      onClose={() => setInAppCheckoutUrl(null)}
+      onUrlChange={handleInAppCheckoutUrlChange}
+    />
+    </>
   );
 };
 

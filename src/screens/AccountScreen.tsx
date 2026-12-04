@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Linking,
   Image,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme/tokens';
@@ -19,6 +20,7 @@ import { CustomerOrder } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
 import { useAuth } from '../context/AuthContext';
 import { DEMO_ORDERS } from '../services/shopify/demoData';
+import { InAppBrowserModal } from '../components/InAppBrowserModal';
 
 interface AccountScreenProps {
   onNavigateToOrderHistory: () => void;
@@ -56,6 +58,8 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrder | null>(null);
   const [signOutModalVisible, setSignOutModalVisible] = useState(false);
+  const [inAppUrl, setInAppUrl] = useState<string | null>(null);
+  const [inAppTitle, setInAppTitle] = useState<string>('MY ACCOUNT');
 
   // Shopify Passwordless Sign-In flow ('email' -> 'code')
   const [loginStep, setLoginStep] = useState<'email' | 'code'>('email');
@@ -116,13 +120,27 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
     await signOut();
   };
 
-  const openCustomerPortal = async () => {
-    try {
-      await Linking.openURL(CUSTOMER_PORTAL_URL);
-    } catch (err) {
-      console.warn('Unable to open account portal:', err);
-      setFormError('Could not open sign-in page. Please try again.');
+  const openInAppOrWeb = async (url: string, title: string) => {
+    if (Platform.OS !== 'web') {
+      setInAppTitle(title);
+      setInAppUrl(url);
+      return;
     }
+
+    try {
+      if (typeof window !== 'undefined' && window.location) {
+        window.location.assign(url);
+      } else {
+        await Linking.openURL(url);
+      }
+    } catch (err) {
+      console.warn('Unable to open page:', err);
+      setFormError('Could not open page. Please try again.');
+    }
+  };
+
+  const openCustomerPortal = async () => {
+    await openInAppOrWeb(CUSTOMER_PORTAL_URL, 'SHOPIFY ACCOUNT');
   };
 
   const handleSignInWithShop = async () => {
@@ -190,11 +208,8 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
 
   const handleOpenPolicy = async (path: string) => {
     const url = `https://${ENV.shopifyStoreDomain}${path}`;
-    try {
-      await Linking.openURL(url);
-    } catch (err) {
-      console.warn('Unable to open policy URL:', err);
-    }
+    const title = path.includes('privacy') ? 'PRIVACY POLICY' : 'TERMS OF SERVICE';
+    await openInAppOrWeb(url, title);
   };
 
   const initials = user?.displayName
@@ -725,6 +740,13 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
           </View>
         </View>
       </Modal>
+
+      <InAppBrowserModal
+        visible={Boolean(inAppUrl)}
+        url={inAppUrl}
+        title={inAppTitle}
+        onClose={() => setInAppUrl(null)}
+      />
     </ScrollView>
   );
 };
