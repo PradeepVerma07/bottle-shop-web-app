@@ -36,6 +36,10 @@ export const RootNavigator: React.FC = () => {
   const [isSearchActive, setIsSearchActive] = useState<boolean>(false);
   const [isOrderHistoryActive, setIsOrderHistoryActive] = useState<boolean>(false);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+  const [homeScrollTarget, setHomeScrollTarget] = useState<{
+    section: 'story' | 'store' | 'newsletter';
+    nonce: number;
+  } | null>(null);
 
   const handleNavigateToCollection = (handle: string, title?: string) => {
     const cleanHandle = handle.toLowerCase();
@@ -74,6 +78,14 @@ export const RootNavigator: React.FC = () => {
     setIsSearchActive(false);
     setIsOrderHistoryActive(false);
     setActiveTab('home');
+  };
+
+  const handleGoToStory = () => {
+    setSelectedProduct(null);
+    setIsSearchActive(false);
+    setIsOrderHistoryActive(false);
+    setActiveTab('home');
+    setHomeScrollTarget({ section: 'story', nonce: Date.now() });
   };
 
   return (
@@ -127,6 +139,7 @@ export const RootNavigator: React.FC = () => {
           <HomeScreen
             onNavigateToCollection={handleNavigateToCollection}
             onSelectProduct={handleSelectProduct}
+            scrollToTarget={homeScrollTarget}
           />
         ) : activeTab === 'shop' ? (
           <CollectionsScreen
@@ -183,7 +196,7 @@ export const RootNavigator: React.FC = () => {
           setIsOrderHistoryActive(false);
           setIsSearchActive(true);
         }}
-        onNavigateToStory={handleGoHome}
+        onNavigateToStory={handleGoToStory}
         onNavigateToAll={() => handleNavigateToCollection('all', 'All products')}
       />
 

@@ -21,14 +21,20 @@ import { useProviderState } from '../context/ProviderContext';
 interface HomeScreenProps {
   onNavigateToCollection: (handle: string, title?: string) => void;
   onSelectProduct: (product: Product) => void;
+  scrollToTarget?: {
+    section: 'story' | 'store' | 'newsletter';
+    nonce: number;
+  } | null;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToCollection,
   onSelectProduct,
+  scrollToTarget,
 }) => {
   const { activeProvider } = useProviderState();
   const scrollRef = useRef<ScrollView>(null);
+  const pendingScrollSection = useRef<'story' | 'store' | 'newsletter' | null>(null);
   const sectionOffsets = useRef<{ story: number; store: number; newsletter: number }>({
     story: 500,
     store: 1200,
@@ -88,6 +94,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const scrollToSection = (key: 'story' | 'store' | 'newsletter') => {
     scrollRef.current?.scrollTo({ y: sectionOffsets.current[key] || 0, animated: true });
   };
+
+  useEffect(() => {
+    if (!scrollToTarget) return;
+    pendingScrollSection.current = scrollToTarget.section;
+    const timer = setTimeout(() => {
+      if (pendingScrollSection.current) {
+        scrollToSection(pendingScrollSection.current);
+        pendingScrollSection.current = null;
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [scrollToTarget]);
 
   const toggleFooterDisclosure = (key: 'shop' | 'about' | 'store') => {
     setOpenFooterSection((prev) => (prev === key ? null : key));
@@ -232,10 +250,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </View>
 
       {/* 3. HERITAGE / STORY SECTION (shopify-section-template__story) */}
+      {/* 3. HERITAGE STORY SECTION (#bottle-story — 1:1 Shopify Mobile Stacked Layout) */}
       <View
         style={styles.heritageSection}
         onLayout={(e) => {
           sectionOffsets.current.story = e.nativeEvent.layout.y;
+          if (pendingScrollSection.current === 'story') {
+            pendingScrollSection.current = null;
+            scrollRef.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: true });
+          }
         }}
       >
         <Image
@@ -243,13 +266,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           style={styles.parchmentBg}
           resizeMode="cover"
         />
-
-        {/* Circular Stamp Seal (.bs-seal) */}
-        <View style={styles.sealBadge} pointerEvents="none">
-          <Text style={styles.sealText}>GOOD DRINKS</Text>
-          <Ionicons name="star" size={11} color="#9C7840" />
-          <Text style={styles.sealText}>GREAT PEOPLE</Text>
-        </View>
 
         <View style={styles.heritageInner}>
           <Text style={styles.heritageEyebrow}>
@@ -272,7 +288,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <Text style={styles.storyOutlineBtnText}>
                   {BRAND_CONFIG.heritageStory.ctaText}
                 </Text>
-                <Ionicons name="arrow-forward" size={12} color="#15120E" />
+                <Ionicons name="arrow-forward" size={14} color="#15120E" />
               </TouchableOpacity>
             </View>
 
@@ -934,41 +950,18 @@ const styles = StyleSheet.create({
     textShadowRadius: 6,
   },
 
-  // 3. Heritage Story Section
+  // 3. Heritage Story Section (.bs-story — single-column mobile layout matching Shopify @media <= 800px)
   heritageSection: {
     width: '100%',
     backgroundColor: '#EADFC9',
     position: 'relative',
     overflow: 'hidden',
-    paddingVertical: 20,
+    paddingVertical: 30,
     paddingHorizontal: 18,
   },
   parchmentBg: {
     ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
-  },
-  sealBadge: {
-    position: 'absolute',
-    top: 12,
-    right: '8%',
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 1.5,
-    borderColor: 'rgba(156, 120, 64, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-    transform: [{ rotate: '-16deg' }],
-    zIndex: 2,
-  },
-  sealText: {
-    fontFamily: typography.fontFamilyBodyBold,
-    fontSize: 4.8,
-    letterSpacing: 0.4,
-    color: 'rgba(138, 102, 48, 0.7)',
-    textAlign: 'center',
+    opacity: 0.92,
   },
   heritageInner: {
     width: '100%',
@@ -976,26 +969,25 @@ const styles = StyleSheet.create({
   },
   heritageEyebrow: {
     fontFamily: typography.fontFamilyBodyBold,
-    fontSize: 9,
-    letterSpacing: 0.8,
+    fontSize: 10.5,
+    letterSpacing: 1.2,
     color: 'rgba(21, 18, 14, 0.65)',
     textTransform: 'uppercase',
-    marginBottom: 10,
+    marginBottom: 14,
   },
   heritageSplitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    flexDirection: 'column',
+    gap: 24,
     width: '100%',
   },
   heritageLeftCol: {
-    width: '41%',
+    width: '100%',
   },
   heritageHeading: {
     fontFamily: typography.fontFamilyDisplay,
     fontWeight: '400',
-    fontSize: 21,
-    lineHeight: 26,
+    fontSize: 38,
+    lineHeight: 45,
     paddingTop: 2,
     includeFontPadding: true,
     color: '#15120E',
@@ -1003,20 +995,20 @@ const styles = StyleSheet.create({
   },
   heritageCopy: {
     fontFamily: typography.fontFamilyBody,
-    fontSize: 10,
-    lineHeight: 13.5,
+    fontSize: 14.5,
+    lineHeight: 21.5,
     color: '#15120E',
-    marginTop: 9,
-    marginBottom: 12,
+    marginTop: 14,
+    marginBottom: 18,
   },
   storyOutlineBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 8,
-    minHeight: 34,
-    paddingVertical: 7,
-    paddingHorizontal: 11,
+    gap: 12,
+    minHeight: 44,
+    paddingVertical: 11,
+    paddingHorizontal: 18,
     borderWidth: 1,
     borderColor: '#15120E',
     borderRadius: 4,
@@ -1024,38 +1016,38 @@ const styles = StyleSheet.create({
   },
   storyOutlineBtnText: {
     fontFamily: typography.fontFamilyBodyBold,
-    fontSize: 9.5,
-    letterSpacing: 0.6,
+    fontSize: 11.5,
+    letterSpacing: 1.0,
     color: '#15120E',
     textTransform: 'uppercase',
   },
   heritageRightCol: {
-    flex: 1,
-    justifyContent: 'center',
+    width: '100%',
   },
   polaroidFrame: {
     backgroundColor: '#F5EAD5',
-    padding: 6,
-    paddingBottom: 7,
-    marginTop: 14,
-    transform: [{ rotate: '-1deg' }],
+    padding: 12,
+    paddingBottom: 11,
+    marginHorizontal: 4,
+    transform: [{ rotate: '-2deg' }],
     shadowColor: '#4E3615',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
   },
   polaroidPhoto: {
     width: '100%',
-    aspectRatio: 1.75,
+    aspectRatio: 1.5,
   },
   polaroidCaption: {
     fontFamily: typography.fontFamilySerif,
     fontStyle: 'italic',
-    fontSize: 10,
+    fontSize: 15,
     color: '#15120E',
     textAlign: 'right',
-    paddingTop: 5,
+    paddingTop: 8,
+    paddingRight: 4,
   },
 
   // 4. Gathering Banner
