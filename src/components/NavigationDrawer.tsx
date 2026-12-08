@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { typography } from '../theme/tokens';
 import { BRAND_CONFIG } from '../config/brandConfig';
 import { useCart } from '../context/CartContext';
+import { useStorefront } from '../context/StorefrontContext';
 
 interface NavigationDrawerProps {
   visible: boolean;
@@ -38,18 +39,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onNavigateToStory,
 }) => {
   const { itemCount } = useCart();
+  const { snapshot } = useStorefront();
   const insets = useSafeAreaInsets();
 
-  // Exact 7 links from Shopify #BottleMobileMenu
-  const navItems = [
-    { title: 'WINE', handle: 'wine', label: 'Wine', icon: 'wine-outline' },
-    { title: 'SPIRITS', handle: 'spirits', label: 'Spirits', icon: 'flask-outline' },
-    { title: 'BEER', handle: 'beer', label: 'Beer', icon: 'beer-outline' },
-    { title: 'READY TO DRINK', handle: 'ready-to-drink', label: 'Ready to drink', icon: 'pint-outline' },
-    { title: 'GIFTS', handle: 'gifts', label: 'Gifts', icon: 'gift-outline' },
-    { title: 'DEALS', handle: 'deals', label: 'Deals', icon: 'pricetag-outline' },
-    { title: 'ABOUT', handle: 'story', label: 'About', icon: 'people-outline', isStory: true },
-  ];
+  // Live navigation items synced from Shopify header menu
+  const navItems = snapshot.navItems;
 
   const handleCall = () => {
     Linking.openURL('tel:+14133842154').catch((err) =>
@@ -98,7 +92,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 activeOpacity={0.85}
               >
                 <Image
-                  source={{ uri: BRAND_CONFIG.logoUrl }}
+                  source={{ uri: snapshot.logoUrl }}
                   style={styles.drawerLogo}
                   resizeMode="cover"
                 />

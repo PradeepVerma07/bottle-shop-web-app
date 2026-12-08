@@ -8,6 +8,7 @@ import { WishlistProvider } from './src/context/WishlistContext';
 import { CartProvider } from './src/context/CartContext';
 import { AgeGateProvider } from './src/context/AgeGateContext';
 import { AuthProvider } from './src/context/AuthContext';
+import { StorefrontProvider } from './src/context/StorefrontContext';
 import { CheckoutSheetBridgeProvider } from './src/services/checkoutSheet';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { colors } from './src/theme/tokens';
@@ -81,24 +82,26 @@ export default function App() {
   return (
     <ErrorBoundary>
       <SafeAreaProvider>
-        <ProviderStateProvider>
-          <WishlistProvider>
-            <CartProvider>
-              <AgeGateProvider>
-                <AuthProvider>
-                  <CheckoutSheetBridgeProvider>
-                    <View style={styles.rootWrapper}>
-                      <View style={styles.container}>
-                        <StatusBar style="light" backgroundColor="#15120E" translucent={false} />
-                        <RootNavigator />
+        <StorefrontProvider>
+          <ProviderStateProvider>
+            <WishlistProvider>
+              <CartProvider>
+                <AgeGateProvider>
+                  <AuthProvider>
+                    <CheckoutSheetBridgeProvider>
+                      <View style={styles.rootWrapper}>
+                        <View style={styles.container}>
+                          <StatusBar style="light" backgroundColor="#15120E" translucent={false} />
+                          <RootNavigator />
+                        </View>
                       </View>
-                    </View>
-                  </CheckoutSheetBridgeProvider>
-                </AuthProvider>
-              </AgeGateProvider>
-            </CartProvider>
-          </WishlistProvider>
-        </ProviderStateProvider>
+                    </CheckoutSheetBridgeProvider>
+                  </AuthProvider>
+                </AgeGateProvider>
+              </CartProvider>
+            </WishlistProvider>
+          </ProviderStateProvider>
+        </StorefrontProvider>
       </SafeAreaProvider>
     </ErrorBoundary>
   );

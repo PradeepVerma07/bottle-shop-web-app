@@ -2,9 +2,9 @@ import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { typography } from '../theme/tokens';
-import { BRAND_CONFIG } from '../config/brandConfig';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useStorefront } from '../context/StorefrontContext';
 
 interface HeaderProps {
   showBack?: boolean;
@@ -27,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { wishlistCount } = useWishlist();
   const { itemCount } = useCart();
+  const { snapshot } = useStorefront();
 
   return (
     <View style={styles.container}>
@@ -62,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
           accessibilityLabel="The Bottle Shop Home"
         >
           <Image
-            source={{ uri: BRAND_CONFIG.logoUrl }}
+            source={{ uri: snapshot.logoUrl }}
             style={styles.realHeaderLogo}
             resizeMode="contain"
           />

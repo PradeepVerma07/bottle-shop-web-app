@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,19 +10,33 @@ import {
   Linking,
   TextInput,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography } from '../theme/tokens';
-import { BRAND_CONFIG, HeroSlideConfig } from '../config/brandConfig';
+import { CollectionShortcut } from '../config/brandConfig';
 import { ProductCard } from '../components/ProductCard';
 import { Product } from '../types/shopify';
 import { useProviderState } from '../context/ProviderContext';
+import { useStorefront } from '../context/StorefrontContext';
+import {
+  CollectionsDynamicSection,
+  GatheringDynamicSection,
+  GenericDynamicSection,
+  HeroDynamicSection,
+  LiveHeroSlide,
+  NewArrivalsDynamicSection,
+  NewsletterDynamicSection,
+  resolveShopifyHref,
+  StoreDynamicSection,
+  StoryDynamicSection,
+} from '../services/shopify/shopifySections';
 
 interface HomeScreenProps {
   onNavigateToCollection: (handle: string, title?: string) => void;
   onSelectProduct: (product: Product) => void;
   scrollToTarget?: {
-    section: 'story' | 'store' | 'newsletter';
+    section: 'story' | 'store' | 'newsletter' | 'collections';
     nonce: number;
   } | null;
 }
@@ -33,28 +47,46 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   scrollToTarget,
 }) => {
   const { activeProvider } = useProviderState();
+  const { snapshot, isRefreshing, refreshStorefront } = useStorefront();
   const scrollRef = useRef<ScrollView>(null);
-  const pendingScrollSection = useRef<'story' | 'store' | 'newsletter' | null>(null);
-  const sectionOffsets = useRef<{ story: number; store: number; newsletter: number }>({
-    story: 500,
-    store: 1200,
-    newsletter: 1600,
+  const pendingScrollSection = useRef<'story' | 'store' | 'newsletter' | 'collections' | null>(null);
+  const sectionOffsets = useRef<{
+    collections: number;
+    story: number;
+    store: number;
+    newsletter: number;
+  }>({
+    collections: 350,
+    story: 600,
+    store: 1400,
+    newsletter: 1900,
   });
 
   const [activeSlide, setActiveSlide] = useState<number>(0);
-  const [newArrivals, setNewArrivals] = useState<Product[]>([]);
+  const [sectionProductsMap, setSectionProductsMap] = useState<Record<string, Product[]>>({});
   const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
   const [newsletterEmail, setNewsletterEmail] = useState<string>('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState<boolean>(false);
-  const [openFooterSection, setOpenFooterSection] = useState<'shop' | 'about' | 'store' | null>(null);
+  const [openFooterSection, setOpenFooterSection] = useState<string | null>(null);
 
-  // Auto-advance hero slides every 5 seconds matching data-interval="5" on Shopify
+  const heroSection = snapshot.sections.find((s): s is HeroDynamicSection => s.type === 'hero');
+  const totalHeroSlides = heroSection?.slides.length || 1;
+  const heroIntervalMs = Math.max(3, heroSection?.intervalSeconds || 5) * 1000;
+
+  // Auto-advance hero slides using interval configured in Shopify section
   useEffect(() => {
+    if (totalHeroSlides <= 1) return;
     const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % BRAND_CONFIG.heroSlides.length);
-    }, 5000);
+      setActiveSlide((prev) => (prev + 1) % totalHeroSlides);
+    }, heroIntervalMs);
     return () => clearInterval(timer);
-  }, [activeSlide]);
+  }, [activeSlide, totalHeroSlides, heroIntervalMs]);
+
+  useEffect(() => {
+    if (activeSlide >= totalHeroSlides) {
+      setActiveSlide(0);
+    }
+  }, [activeSlide, totalHeroSlides]);
 
   const handleNewsletterSubscribe = () => {
     if (!newsletterEmail.trim() || !newsletterEmail.includes('@')) {
@@ -66,32 +98,52 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setTimeout(() => setNewsletterSubscribed(false), 5000);
   };
 
-  useEffect(() => {
-    let isMounted = true;
-    const fetchHomeCatalog = async () => {
-      try {
-        const response = await activeProvider.getProducts({
-          first: 8,
-          sortKey: 'CREATED_AT',
-          reverse: true,
-        });
-        if (isMounted && response?.products?.length > 0) {
-          setNewArrivals(response.products.slice(0, 4));
+  const loadSectionProducts = useCallback(async () => {
+    const productSections = snapshot.sections.filter(
+      (s): s is NewArrivalsDynamicSection => s.type === 'new-arrivals'
+    );
+    const handlesToFetch = Array.from(
+      new Set(
+        productSections.length > 0
+          ? productSections.map((s) => s.collectionHandle || 'all')
+          : ['all']
+      )
+    );
+
+    const nextMap: Record<string, Product[]> = {};
+    await Promise.all(
+      handlesToFetch.map(async (handle) => {
+        try {
+          const response = await activeProvider.getProducts({
+            collectionHandle: handle === 'all' ? undefined : handle,
+            first: 12,
+            sortKey: handle === 'all' ? 'CREATED_AT' : undefined,
+            reverse: handle === 'all',
+          });
+          if (response?.products?.length > 0) {
+            nextMap[handle] = response.products;
+          }
+        } catch (err) {
+          console.warn(`Failed to load Shopify products for ${handle}:`, err);
         }
-      } catch (err) {
-        console.warn('Failed to load home New Arrivals from Shopify Storefront', err);
-      } finally {
-        if (isMounted) setLoadingProducts(false);
-      }
-    };
+      })
+    );
 
-    fetchHomeCatalog();
-    return () => {
-      isMounted = false;
-    };
-  }, [activeProvider]);
+    if (Object.keys(nextMap).length > 0) {
+      setSectionProductsMap((prev) => ({ ...prev, ...nextMap }));
+    }
+    setLoadingProducts(false);
+  }, [activeProvider, snapshot.sections]);
 
-  const scrollToSection = (key: 'story' | 'store' | 'newsletter') => {
+  useEffect(() => {
+    loadSectionProducts();
+  }, [loadSectionProducts]);
+
+  const handlePullRefresh = useCallback(async () => {
+    await Promise.all([refreshStorefront(), loadSectionProducts()]);
+  }, [refreshStorefront, loadSectionProducts]);
+
+  const scrollToSection = (key: 'story' | 'store' | 'newsletter' | 'collections') => {
     scrollRef.current?.scrollTo({ y: sectionOffsets.current[key] || 0, animated: true });
   };
 
@@ -103,45 +155,59 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         scrollToSection(pendingScrollSection.current);
         pendingScrollSection.current = null;
       }
-    }, 120);
+    }, 140);
     return () => clearTimeout(timer);
   }, [scrollToTarget]);
 
-  const toggleFooterDisclosure = (key: 'shop' | 'about' | 'store') => {
+  const handleOpenLink = (href?: string | null, fallbackHandle = 'all', fallbackTitle = 'All products') => {
+    const resolved = resolveShopifyHref(href);
+    if (resolved.kind === 'collection') {
+      onNavigateToCollection(resolved.handle, resolved.title);
+    } else if (resolved.kind === 'anchor') {
+      scrollToSection(resolved.anchor);
+    } else if (resolved.kind === 'external') {
+      Linking.openURL(resolved.url).catch((err) =>
+        console.warn('Unable to open external Shopify link:', err)
+      );
+    } else {
+      onNavigateToCollection(fallbackHandle, fallbackTitle);
+    }
+  };
+
+  const toggleFooterDisclosure = (key: string) => {
     setOpenFooterSection((prev) => (prev === key ? null : key));
   };
 
-  const currentSlide: HeroSlideConfig =
-    BRAND_CONFIG.heroSlides[activeSlide] || BRAND_CONFIG.heroSlides[0];
-  const row1Collections = BRAND_CONFIG.collectionGrid.slice(0, 3);
-  const row2Collections = BRAND_CONFIG.collectionGrid.slice(3, 6);
+  const renderHeroSection = (section: HeroDynamicSection) => {
+    const currentSlide: LiveHeroSlide =
+      section.slides[activeSlide % Math.max(section.slides.length, 1)] || section.slides[0];
+    if (!currentSlide) return null;
 
-  return (
-    <ScrollView
-      ref={scrollRef}
-      style={styles.container}
-      contentContainerStyle={styles.contentContainer}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* 1. HERO SLIDESHOW (shopify-section-template__hero — zero black rectangular overlay) */}
-      <View style={styles.heroCard}>
+    const btnBg = section.buttonBgColor || '#D6AD74';
+    const btnInk = section.buttonTextColor || '#15120E';
+
+    return (
+      <View
+        key={section.id}
+        style={[styles.heroCard, section.bgColor ? { backgroundColor: section.bgColor } : null]}
+      >
         <Image
           source={{ uri: currentSlide.imageUrl }}
           style={styles.heroImage}
           resizeMode="cover"
         />
 
-        {/* Slide 1 Vintage Top-Right Signature (.bs-hero__signature) */}
-        {currentSlide.id === 'slide-1' && (
+        {(currentSlide.signatureScript || currentSlide.id === 'slide-1') && (
           <View style={styles.heroSignatureBox} pointerEvents="none">
             <Text style={styles.heroSignatureScript}>
-              Bold Heritage.{'\n'}Exceptional Taste.
+              {currentSlide.signatureScript || 'Bold Heritage.\nExceptional Taste.'}
             </Text>
-            <Text style={styles.heroSignatureSub}>KENTUCKY, USA</Text>
+            <Text style={styles.heroSignatureSub}>
+              {currentSlide.signatureSub || 'KENTUCKY, USA'}
+            </Text>
           </View>
         )}
 
-        {/* Left Content Column (.bs-hero__content) */}
         <View style={styles.heroContentCol}>
           {currentSlide.eyebrow.includes('\n') ? (
             <View style={styles.heroEyebrowWrap}>
@@ -162,68 +228,109 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
           )}
 
-          <Text style={styles.heroTitleWhite}>{currentSlide.titleWhite}</Text>
-          <Text style={styles.heroTitleGold}>{currentSlide.titleGold}</Text>
+          <Text
+            style={[
+              styles.heroTitleWhite,
+              section.textColor ? { color: section.textColor } : null,
+            ]}
+          >
+            {currentSlide.titleWhite}
+          </Text>
+          {Boolean(currentSlide.titleGold) && (
+            <Text
+              style={[
+                styles.heroTitleGold,
+                section.accentColor ? { color: section.accentColor } : null,
+              ]}
+            >
+              {currentSlide.titleGold}
+            </Text>
+          )}
 
-          <Text style={styles.heroDescription}>{currentSlide.description}</Text>
+          {Boolean(currentSlide.description) && (
+            <Text style={styles.heroDescription}>{currentSlide.description}</Text>
+          )}
 
           <TouchableOpacity
-            style={styles.heroCta}
+            style={[styles.heroCta, { backgroundColor: btnBg }]}
             onPress={() =>
-              onNavigateToCollection(
+              handleOpenLink(
+                currentSlide.ctaUrl,
                 currentSlide.categoryTarget,
                 currentSlide.categoryLabel
               )
             }
             activeOpacity={0.85}
           >
-            <Text style={styles.heroCtaText}>{currentSlide.ctaText}</Text>
-            <Ionicons name="arrow-forward" size={14} color="#15120E" />
+            <Text style={[styles.heroCtaText, { color: btnInk }]}>{currentSlide.ctaText}</Text>
+            <Ionicons name="arrow-forward" size={14} color={btnInk} />
           </TouchableOpacity>
         </View>
 
-        {/* Bottom-Left Slide Controls (.bs-hero__controls: 01 / 03 + Dots) */}
-        <View style={styles.heroControlsRow}>
-          <Text style={styles.heroSlideCounter}>
-            <Text style={styles.heroCounterCurrent}>
-              {currentSlide.counter.split('/')[0].trim()}
+        {section.slides.length > 1 && (
+          <View style={styles.heroControlsRow}>
+            <Text style={styles.heroSlideCounter}>
+              <Text style={styles.heroCounterCurrent}>
+                {currentSlide.counter.split('/')[0].trim()}
+              </Text>
+              <Text style={styles.heroCounterTotal}>
+                {'  '}/ {currentSlide.counter.split('/')[1]?.trim() || String(section.slides.length).padStart(2, '0')}
+              </Text>
             </Text>
-            <Text style={styles.heroCounterTotal}>
-              {'  '}/ {currentSlide.counter.split('/')[1]?.trim() || '03'}
-            </Text>
-          </Text>
 
-          <View style={styles.heroDotsRow}>
-            {BRAND_CONFIG.heroSlides.map((slide, idx) => (
-              <TouchableOpacity
-                key={slide.id}
-                onPress={() => setActiveSlide(idx)}
-                style={styles.heroDotTouch}
-                accessibilityLabel={`Slide ${idx + 1} of ${BRAND_CONFIG.heroSlides.length}`}
-              >
-                <View
-                  style={[
-                    styles.heroDot,
-                    activeSlide === idx ? styles.heroDotActive : styles.heroDotInactive,
-                  ]}
-                />
-              </TouchableOpacity>
-            ))}
+            <View style={styles.heroDotsRow}>
+              {section.slides.map((slide, idx) => (
+                <TouchableOpacity
+                  key={slide.id}
+                  onPress={() => setActiveSlide(idx)}
+                  style={styles.heroDotTouch}
+                  accessibilityLabel={`Slide ${idx + 1} of ${section.slides.length}`}
+                >
+                  <View
+                    style={[
+                      styles.heroDot,
+                      activeSlide === idx ? styles.heroDotActive : styles.heroDotInactive,
+                    ]}
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-        </View>
+        )}
       </View>
+    );
+  };
 
-      {/* 2. EXPLORE OUR COLLECTION (shopify-section-template__collections — zero black boxes) */}
-      <View style={styles.collectionSection}>
+  const renderCollectionsSection = (section: CollectionsDynamicSection) => {
+    const rows: CollectionShortcut[][] = [];
+    for (let i = 0; i < section.items.length; i += 3) {
+      rows.push(section.items.slice(i, i + 3));
+    }
+
+    return (
+      <View
+        key={section.id}
+        style={[
+          styles.collectionSection,
+          section.bgColor ? { backgroundColor: section.bgColor } : null,
+        ]}
+        onLayout={(e) => {
+          sectionOffsets.current.collections = e.nativeEvent.layout.y;
+          if (pendingScrollSection.current === 'collections') {
+            pendingScrollSection.current = null;
+            scrollRef.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: true });
+          }
+        }}
+      >
         <View style={styles.collectionHeadingWrap}>
           <View style={styles.collectionHeadingLine} />
-          <Text style={styles.collectionHeadingText}>EXPLORE OUR COLLECTION</Text>
+          <Text style={styles.collectionHeadingText}>{section.eyebrow}</Text>
           <View style={styles.collectionHeadingLine} />
         </View>
 
         <View style={styles.collectionGridWrap}>
-          {[row1Collections, row2Collections].map((rowItems, rowIdx) => (
-            <View key={`col-row-${rowIdx}`} style={styles.collectionGridRow}>
+          {rows.map((rowItems, rowIdx) => (
+            <View key={`col-row-${section.id}-${rowIdx}`} style={styles.collectionGridRow}>
               {rowItems.map((item) => (
                 <TouchableOpacity
                   key={item.id}
@@ -248,11 +355,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ))}
         </View>
       </View>
+    );
+  };
 
-      {/* 3. HERITAGE / STORY SECTION (shopify-section-template__story) */}
-      {/* 3. HERITAGE STORY SECTION (#bottle-story — 1:1 Shopify Mobile Stacked Layout) */}
+  const renderStorySection = (section: StoryDynamicSection) => {
+    const inkColor = section.textColor || '#15120E';
+    const bgColor = section.bgColor || '#EADFC9';
+    const angleDeg = section.photoAngleDeg ?? -2;
+
+    return (
       <View
-        style={styles.heritageSection}
+        key={section.id}
+        style={[styles.heritageSection, { backgroundColor: bgColor }]}
         onLayout={(e) => {
           sectionOffsets.current.story = e.nativeEvent.layout.y;
           if (pendingScrollSection.current === 'story') {
@@ -261,106 +375,169 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }
         }}
       >
-        <Image
-          source={{ uri: BRAND_CONFIG.heritageStory.parchmentBackgroundUrl }}
-          style={styles.parchmentBg}
-          resizeMode="cover"
-        />
+        {Boolean(section.parchmentBackgroundUrl) && (
+          <Image
+            source={{ uri: section.parchmentBackgroundUrl }}
+            style={styles.parchmentBg}
+            resizeMode="cover"
+          />
+        )}
 
         <View style={styles.heritageInner}>
-          <Text style={styles.heritageEyebrow}>
-            {BRAND_CONFIG.heritageStory.eyebrow}
-          </Text>
+          <Text style={styles.heritageEyebrow}>{section.eyebrow}</Text>
 
           <View style={styles.heritageSplitRow}>
             <View style={styles.heritageLeftCol}>
-              <Text style={styles.heritageHeading}>
-                {BRAND_CONFIG.heritageStory.headline}
+              <Text style={[styles.heritageHeading, { color: inkColor }]}>
+                {section.headline}
               </Text>
-              <Text style={styles.heritageCopy}>
-                {BRAND_CONFIG.heritageStory.body}
+              <Text style={[styles.heritageCopy, { color: inkColor }]}>
+                {section.body}
               </Text>
               <TouchableOpacity
-                style={styles.storyOutlineBtn}
-                onPress={() => scrollToSection('store')}
+                style={[styles.storyOutlineBtn, { borderColor: inkColor }]}
+                onPress={() => handleOpenLink(section.ctaUrl, 'all', 'All products')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.storyOutlineBtnText}>
-                  {BRAND_CONFIG.heritageStory.ctaText}
+                <Text style={[styles.storyOutlineBtnText, { color: inkColor }]}>
+                  {section.ctaText}
                 </Text>
-                <Ionicons name="arrow-forward" size={14} color="#15120E" />
+                <Ionicons name="arrow-forward" size={14} color={inkColor} />
               </TouchableOpacity>
             </View>
 
             <View style={styles.heritageRightCol}>
-              <View style={styles.polaroidFrame}>
+              <View
+                style={[
+                  styles.polaroidFrame,
+                  { transform: [{ rotate: `${angleDeg}deg` }] },
+                ]}
+              >
                 <Image
-                  source={{ uri: BRAND_CONFIG.heritageStory.imageUrl }}
+                  source={{ uri: section.imageUrl }}
                   style={styles.polaroidPhoto}
                   resizeMode="cover"
                 />
-                <Text style={styles.polaroidCaption}>
-                  {BRAND_CONFIG.heritageStory.caption}
-                </Text>
+                {Boolean(section.caption) && (
+                  <Text style={styles.polaroidCaption}>{section.caption}</Text>
+                )}
               </View>
             </View>
           </View>
         </View>
       </View>
+    );
+  };
 
-      {/* 4. GATHERING BANNER (shopify-section-template__gathering — zero black rectangular overlay) */}
-      <View style={styles.gatheringSection}>
+  const renderGatheringSection = (section: GatheringDynamicSection) => {
+    const btnBg = section.buttonBgColor || '#D6AD74';
+    const btnInk = section.buttonTextColor || '#15120E';
+
+    return (
+      <View
+        key={section.id}
+        style={[
+          styles.gatheringSection,
+          section.bgColor ? { backgroundColor: section.bgColor } : null,
+        ]}
+      >
         <Image
-          source={{ uri: BRAND_CONFIG.gatheringBanner.imageUrl }}
+          source={{ uri: section.imageUrl }}
           style={styles.gatheringImage}
           resizeMode="cover"
         />
 
         <View style={styles.gatheringInner}>
           <View style={styles.gatheringCopyCol}>
-            <Text style={styles.gatheringHeading}>
-              {BRAND_CONFIG.gatheringBanner.headline}
+            <Text
+              style={[
+                styles.gatheringHeading,
+                section.textColor ? { color: section.textColor } : null,
+              ]}
+            >
+              {section.headline}
             </Text>
-            <Text style={styles.gatheringBody}>
-              {BRAND_CONFIG.gatheringBanner.body}
+            <Text
+              style={[
+                styles.gatheringBody,
+                section.textColor ? { color: section.textColor } : null,
+              ]}
+            >
+              {section.body}
             </Text>
 
             <TouchableOpacity
-              style={styles.gatheringSolidBtn}
-              onPress={() => onNavigateToCollection('all', 'All products')}
+              style={[styles.gatheringSolidBtn, { backgroundColor: btnBg }]}
+              onPress={() => handleOpenLink(section.ctaUrl, 'all', 'All products')}
               activeOpacity={0.85}
             >
-              <Text style={styles.gatheringSolidBtnText}>
-                {BRAND_CONFIG.gatheringBanner.ctaText}
+              <Text style={[styles.gatheringSolidBtnText, { color: btnInk }]}>
+                {section.ctaText}
               </Text>
-              <Ionicons name="arrow-forward" size={13} color="#15120E" />
+              <Ionicons name="arrow-forward" size={13} color={btnInk} />
             </TouchableOpacity>
           </View>
         </View>
       </View>
+    );
+  };
 
-      {/* 5. NEW ARRIVALS CAROUSEL (shopify-section-template__bottle_new_arrivals_hXpAHH) */}
-      <View style={styles.newArrivalsSection}>
-        <Image
-          source={{ uri: BRAND_CONFIG.storeShowcase.woodBackgroundUrl }}
-          style={styles.newArrivalsWoodBg}
-          resizeMode="repeat"
-        />
+  const renderNewArrivalsSection = (section: NewArrivalsDynamicSection) => {
+    const rawList = sectionProductsMap[section.collectionHandle || 'all'] || [];
+    let displayList = rawList;
+    if (section.productHandles.length > 0 && rawList.length > 0) {
+      const matched = section.productHandles
+        .map((h) => rawList.find((p) => p.handle.toLowerCase() === h))
+        .filter((p): p is Product => Boolean(p));
+      if (matched.length > 0) {
+        displayList = matched;
+      }
+    }
+    displayList = displayList.slice(0, 6);
+
+    return (
+      <View
+        key={section.id}
+        style={[
+          styles.newArrivalsSection,
+          section.bgColor ? { backgroundColor: section.bgColor } : null,
+        ]}
+      >
+        {Boolean(section.woodBackgroundUrl) && (
+          <Image
+            source={{ uri: section.woodBackgroundUrl }}
+            style={styles.newArrivalsWoodBg}
+            resizeMode="repeat"
+          />
+        )}
 
         <View style={styles.newArrivalsHeader}>
           <View style={styles.eyebrowWithLineRow}>
-            <Text style={styles.goldEyebrowText}>FRESH POURS & RARE FINDS</Text>
+            <Text style={styles.goldEyebrowText}>{section.eyebrow}</Text>
             <View style={styles.goldEyebrowLine} />
           </View>
-          <Text style={styles.newArrivalsHeading}>NEW ARRIVALS</Text>
+          <View style={styles.newArrivalsTitleRow}>
+            <Text style={styles.newArrivalsHeading}>{section.heading}</Text>
+            {Boolean(section.ctaText) && (
+              <TouchableOpacity
+                onPress={() =>
+                  handleOpenLink(section.ctaUrl, section.collectionHandle || 'all', 'All products')
+                }
+                style={styles.newArrivalsSeeAllBtn}
+              >
+                <Text style={styles.newArrivalsSeeAllText}>{section.ctaText}</Text>
+                <Ionicons name="arrow-forward" size={12} color="#D6AD74" />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
-        {loadingProducts ? (
+        {loadingProducts && displayList.length === 0 ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="small" color={colors.gold} />
             <Text style={styles.loadingText}>Loading fresh pours...</Text>
           </View>
-        ) : newArrivals.length > 0 ? (
+        ) : displayList.length > 0 ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -368,7 +545,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             decelerationRate="fast"
             contentContainerStyle={styles.carouselTrack}
           >
-            {newArrivals.map((product) => (
+            {displayList.map((product) => (
               <View key={product.id} style={styles.carouselItemWrap}>
                 <ProductCard
                   product={product}
@@ -381,48 +558,64 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </ScrollView>
         ) : null}
       </View>
+    );
+  };
 
-      {/* 6. STORE SHOWCASE (shopify-section-template__store — wood panel + Sipping Station photo, zero black box overlay) */}
+  const renderStoreSection = (section: StoreDynamicSection) => {
+    const btnBg = section.buttonBgColor || '#D6AD74';
+    const btnInk = section.buttonTextColor || '#15120E';
+
+    return (
       <View
-        style={styles.storeSection}
+        key={section.id}
+        style={[
+          styles.storeSection,
+          section.bgColor ? { backgroundColor: section.bgColor } : null,
+        ]}
         onLayout={(e) => {
           sectionOffsets.current.store = e.nativeEvent.layout.y;
+          if (pendingScrollSection.current === 'store') {
+            pendingScrollSection.current = null;
+            scrollRef.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: true });
+          }
         }}
       >
         <View style={styles.storeLeftPanel}>
-          <Image
-            source={{ uri: BRAND_CONFIG.storeShowcase.woodBackgroundUrl }}
-            style={styles.storeWoodBg}
-            resizeMode="cover"
-          />
+          {Boolean(section.woodBackgroundUrl) && (
+            <Image
+              source={{ uri: section.woodBackgroundUrl }}
+              style={styles.storeWoodBg}
+              resizeMode="cover"
+            />
+          )}
 
           <View style={styles.storePanelContent}>
             <View style={styles.storeEyebrowRow}>
-              <Text style={styles.storeEyebrowText}>
-                {BRAND_CONFIG.storeShowcase.eyebrow}
-              </Text>
+              <Text style={styles.storeEyebrowText}>{section.eyebrow}</Text>
               <View style={styles.storeEyebrowLine} />
             </View>
 
-            <Text style={styles.storeHeadingMain} numberOfLines={1}>
-              {BRAND_CONFIG.storeShowcase.headlineMain}
+            <Text style={styles.storeHeadingMain} numberOfLines={2}>
+              {section.headlineMain}
             </Text>
-            <Text style={styles.storeHeadingAccent} numberOfLines={1}>
-              {BRAND_CONFIG.storeShowcase.headlineAccent}
+            <Text
+              style={[
+                styles.storeHeadingAccent,
+                section.accentColor ? { color: section.accentColor } : null,
+              ]}
+              numberOfLines={2}
+            >
+              {section.headlineAccent}
             </Text>
 
-            <Text style={styles.storeCopy}>
-              {BRAND_CONFIG.storeShowcase.body}
-            </Text>
+            <Text style={styles.storeCopy}>{section.body}</Text>
 
             <View style={styles.storeDetailsList}>
               <View style={styles.storeDetailRow}>
                 <View style={styles.storeDetailCircle}>
                   <Ionicons name="location-outline" size={11} color="#D6AD74" />
                 </View>
-                <Text style={styles.storeDetailText}>
-                  {BRAND_CONFIG.storeShowcase.location}
-                </Text>
+                <Text style={styles.storeDetailText}>{section.location}</Text>
               </View>
 
               <View style={styles.storeDetailRow}>
@@ -430,111 +623,214 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <Ionicons name="time-outline" size={11} color="#D6AD74" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.storeDetailText}>
-                    {BRAND_CONFIG.storeShowcase.hoursLine1}
-                  </Text>
-                  <Text style={styles.storeDetailText}>
-                    {BRAND_CONFIG.storeShowcase.hoursLine2}
-                  </Text>
+                  {section.hoursLines.map((line, idx) => (
+                    <Text key={`hr-${idx}`} style={styles.storeDetailText}>
+                      {line}
+                    </Text>
+                  ))}
                 </View>
               </View>
 
               <TouchableOpacity
                 style={styles.storeDetailRow}
-                onPress={() => Linking.openURL(`tel:${BRAND_CONFIG.storeShowcase.phoneDial}`)}
+                onPress={() => Linking.openURL(`tel:${section.phoneDial}`)}
                 activeOpacity={0.75}
               >
                 <View style={styles.storeDetailCircle}>
                   <Ionicons name="call-outline" size={11} color="#D6AD74" />
                 </View>
-                <Text style={styles.storeDetailText}>
-                  {BRAND_CONFIG.storeShowcase.phone}
-                </Text>
+                <Text style={styles.storeDetailText}>{section.phone}</Text>
               </TouchableOpacity>
             </View>
 
             <TouchableOpacity
-              style={styles.storeDirectionsBtn}
+              style={[styles.storeDirectionsBtn, { backgroundColor: btnBg }]}
               onPress={() => {
-                const q = encodeURIComponent('The Bottle Shop Longmeadow MA');
-                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
+                if (section.ctaUrl) {
+                  handleOpenLink(section.ctaUrl);
+                } else {
+                  const q = encodeURIComponent(`The Bottle Shop ${section.location}`);
+                  Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
+                }
               }}
               activeOpacity={0.85}
             >
-              <Text style={styles.storeDirectionsBtnText}>
-                {BRAND_CONFIG.storeShowcase.ctaText}
+              <Text style={[styles.storeDirectionsBtnText, { color: btnInk }]}>
+                {section.ctaText}
               </Text>
-              <Ionicons name="arrow-forward" size={13} color="#15120E" />
+              <Ionicons name="arrow-forward" size={13} color={btnInk} />
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.storeRightPanel}>
           <Image
-            source={{ uri: BRAND_CONFIG.storeShowcase.imageUrl }}
+            source={{ uri: section.imageUrl }}
             style={styles.storePhoto}
             resizeMode="cover"
           />
         </View>
       </View>
+    );
+  };
 
-      {/* 7. NEWSLETTER (shopify-section-template__newsletter — zero dark overlay block) */}
-      <View
-        style={styles.newsletterSection}
-        onLayout={(e) => {
-          sectionOffsets.current.newsletter = e.nativeEvent.layout.y;
-        }}
-      >
+  const renderNewsletterSection = (section: NewsletterDynamicSection) => (
+    <View
+      key={section.id}
+      style={[
+        styles.newsletterSection,
+        section.bgColor ? { backgroundColor: section.bgColor } : null,
+      ]}
+      onLayout={(e) => {
+        sectionOffsets.current.newsletter = e.nativeEvent.layout.y;
+        if (pendingScrollSection.current === 'newsletter') {
+          pendingScrollSection.current = null;
+          scrollRef.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: true });
+        }
+      }}
+    >
+      {Boolean(section.backgroundUrl) && (
         <Image
-          source={{ uri: BRAND_CONFIG.newsletterBackgroundUrl }}
+          source={{ uri: section.backgroundUrl }}
           style={styles.newsletterBg}
           resizeMode="cover"
         />
+      )}
 
-        <View style={styles.newsletterInner}>
-          <View style={styles.newsletterLeftCol}>
-            <Text style={styles.newsletterHeading}>STAY IN THE POUR</Text>
-            <Text style={styles.newsletterCopy}>
-              Get the latest releases, special offers and local events.
-            </Text>
-          </View>
+      <View style={styles.newsletterInner}>
+        <View style={styles.newsletterLeftCol}>
+          <Text style={styles.newsletterHeading}>{section.heading}</Text>
+          <Text style={styles.newsletterCopy}>{section.body}</Text>
+        </View>
 
-          <View style={styles.newsletterRightCol}>
-            {newsletterSubscribed ? (
-              <View style={styles.subscribedBanner}>
-                <Ionicons name="checkmark-circle" size={16} color="#D6AD74" />
-                <Text style={styles.subscribedBannerText}>Thanks for subscribing!</Text>
-              </View>
-            ) : (
-              <View style={styles.newsletterFieldBox}>
-                <TextInput
-                  style={styles.newsletterInput}
-                  placeholder="Your email address"
-                  placeholderTextColor="rgba(244, 235, 217, 0.7)"
-                  value={newsletterEmail}
-                  onChangeText={setNewsletterEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <TouchableOpacity
-                  style={styles.newsletterArrowBtn}
-                  onPress={handleNewsletterSubscribe}
-                  activeOpacity={0.85}
-                  accessibilityLabel="Subscribe"
-                >
-                  <Ionicons name="arrow-forward" size={18} color="#15120E" />
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
+        <View style={styles.newsletterRightCol}>
+          {newsletterSubscribed ? (
+            <View style={styles.subscribedBanner}>
+              <Ionicons name="checkmark-circle" size={16} color="#D6AD74" />
+              <Text style={styles.subscribedBannerText}>Thanks for subscribing!</Text>
+            </View>
+          ) : (
+            <View style={styles.newsletterFieldBox}>
+              <TextInput
+                style={styles.newsletterInput}
+                placeholder={section.placeholder || 'Your email address'}
+                placeholderTextColor="rgba(244, 235, 217, 0.7)"
+                value={newsletterEmail}
+                onChangeText={setNewsletterEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              <TouchableOpacity
+                style={styles.newsletterArrowBtn}
+                onPress={handleNewsletterSubscribe}
+                activeOpacity={0.85}
+                accessibilityLabel={section.buttonText || 'Subscribe'}
+              >
+                <Ionicons name="arrow-forward" size={18} color="#15120E" />
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       </View>
+    </View>
+  );
 
-      {/* 8. SHOPIFY FOOTER (shopify-section-sections__bottle_footer — zero dark overlay block) */}
+  const renderGenericSection = (section: GenericDynamicSection, idx: number) => {
+    const bgColor = section.bgColor || '#15120E';
+    const textColor = section.textColor || '#F4EBD9';
+    const accentColor = section.accentColor || '#D6AD74';
+    const btnBg = section.buttonBgColor || accentColor;
+    const btnInk = section.buttonTextColor || '#15120E';
+
+    return (
+      <View
+        key={section.id || `generic-${idx}`}
+        style={[styles.genericSection, { backgroundColor: bgColor }]}
+      >
+        {Boolean(section.imageUrl) && (
+          <Image
+            source={{ uri: section.imageUrl }}
+            style={styles.genericBgImage}
+            resizeMode="cover"
+          />
+        )}
+
+        <View style={styles.genericInner}>
+          {Boolean(section.eyebrow) && (
+            <Text style={[styles.genericEyebrow, { color: accentColor }]}>
+              {section.eyebrow}
+            </Text>
+          )}
+          {Boolean(section.heading) && (
+            <Text style={[styles.genericHeading, { color: textColor }]}>
+              {section.heading}
+            </Text>
+          )}
+          {Boolean(section.body) && (
+            <Text style={[styles.genericBody, { color: textColor }]}>
+              {section.body}
+            </Text>
+          )}
+          {Boolean(section.ctaText) && (
+            <TouchableOpacity
+              style={[styles.genericCtaBtn, { backgroundColor: btnBg }]}
+              onPress={() => handleOpenLink(section.ctaUrl, 'all', 'All products')}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.genericCtaText, { color: btnInk }]}>
+                {section.ctaText}
+              </Text>
+              <Ionicons name="arrow-forward" size={14} color={btnInk} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <ScrollView
+      ref={scrollRef}
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handlePullRefresh}
+          tintColor="#D6AD74"
+        />
+      }
+    >
+      {/* Dynamic Shopify Theme Sections rendered in live Shopify Storefront order */}
+      {snapshot.sections.map((section, idx) => {
+        switch (section.type) {
+          case 'hero':
+            return renderHeroSection(section);
+          case 'collections':
+            return renderCollectionsSection(section);
+          case 'story':
+            return renderStorySection(section);
+          case 'gathering':
+            return renderGatheringSection(section);
+          case 'new-arrivals':
+            return renderNewArrivalsSection(section);
+          case 'store':
+            return renderStoreSection(section);
+          case 'newsletter':
+            return renderNewsletterSection(section);
+          case 'generic':
+            return renderGenericSection(section, idx);
+          default:
+            return null;
+        }
+      })}
+
+      {/* Live Synced Shopify Footer */}
       <View style={styles.footerSection}>
         <Image
-          source={{ uri: BRAND_CONFIG.footerBackgroundUrl }}
+          source={{ uri: snapshot.footer.backgroundUrl }}
           style={styles.footerBg}
           resizeMode="cover"
         />
@@ -543,136 +839,58 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <View style={styles.footerTopGrid}>
             <View style={styles.footerBrandCol}>
               <Image
-                source={{ uri: BRAND_CONFIG.logoUrl }}
+                source={{ uri: snapshot.footer.logoUrl }}
                 style={styles.footerLogo}
                 resizeMode="contain"
               />
             </View>
 
             <View style={styles.footerDisclosuresCol}>
-              <View style={styles.disclosureBlock}>
-                <TouchableOpacity
-                  style={styles.disclosureHeader}
-                  onPress={() => toggleFooterDisclosure('shop')}
-                  activeOpacity={0.75}
-                >
-                  <Text style={styles.disclosureTitle}>SHOP</Text>
-                  <Ionicons
-                    name={openFooterSection === 'shop' ? 'chevron-up' : 'chevron-down'}
-                    size={16}
-                    color="#F4EBD9"
-                  />
-                </TouchableOpacity>
-                {openFooterSection === 'shop' && (
-                  <View style={styles.disclosureBody}>
-                    {[
-                      { label: 'Wine', handle: 'wine' },
-                      { label: 'Spirits', handle: 'spirits' },
-                      { label: 'Beer', handle: 'beer' },
-                      { label: 'Ready to drink', handle: 'ready-to-drink' },
-                      { label: 'Gifts', handle: 'gifts' },
-                    ].map((link) => (
-                      <TouchableOpacity
-                        key={link.handle}
-                        onPress={() => onNavigateToCollection(link.handle, link.label)}
-                        style={styles.disclosureLinkBtn}
-                      >
-                        <Text style={styles.disclosureLinkText}>{link.label}</Text>
-                      </TouchableOpacity>
-                    ))}
+              {snapshot.footer.columns.map((col) => {
+                const key = col.heading.toLowerCase();
+                const isOpen = openFooterSection === key;
+                return (
+                  <View key={key} style={styles.disclosureBlock}>
+                    <TouchableOpacity
+                      style={styles.disclosureHeader}
+                      onPress={() => toggleFooterDisclosure(key)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={styles.disclosureTitle}>{col.heading}</Text>
+                      <Ionicons
+                        name={isOpen ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color="#F4EBD9"
+                      />
+                    </TouchableOpacity>
+                    {isOpen && (
+                      <View style={styles.disclosureBody}>
+                        {col.links.map((link, lIdx) => (
+                          <TouchableOpacity
+                            key={`${key}-${lIdx}`}
+                            onPress={() => handleOpenLink(link.url, 'all', link.label)}
+                            style={
+                              link.icon
+                                ? styles.disclosureContactRow
+                                : styles.disclosureLinkBtn
+                            }
+                          >
+                            {link.icon && (
+                              <Ionicons name={link.icon as any} size={15} color="#D6AD74" />
+                            )}
+                            <Text style={styles.disclosureLinkText}>{link.label}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
                   </View>
-                )}
-              </View>
-
-              <View style={styles.disclosureBlock}>
-                <TouchableOpacity
-                  style={styles.disclosureHeader}
-                  onPress={() => toggleFooterDisclosure('about')}
-                  activeOpacity={0.75}
-                >
-                  <Text style={styles.disclosureTitle}>ABOUT</Text>
-                  <Ionicons
-                    name={openFooterSection === 'about' ? 'chevron-up' : 'chevron-down'}
-                    size={16}
-                    color="#F4EBD9"
-                  />
-                </TouchableOpacity>
-                {openFooterSection === 'about' && (
-                  <View style={styles.disclosureBody}>
-                    <TouchableOpacity
-                      onPress={() => scrollToSection('story')}
-                      style={styles.disclosureLinkBtn}
-                    >
-                      <Text style={styles.disclosureLinkText}>Our story</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => scrollToSection('store')}
-                      style={styles.disclosureLinkBtn}
-                    >
-                      <Text style={styles.disclosureLinkText}>Visit us</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => scrollToSection('newsletter')}
-                      style={styles.disclosureLinkBtn}
-                    >
-                      <Text style={styles.disclosureLinkText}>Events</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => scrollToSection('store')}
-                      style={styles.disclosureLinkBtn}
-                    >
-                      <Text style={styles.disclosureLinkText}>Contact</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
-
-              <View style={styles.disclosureBlock}>
-                <TouchableOpacity
-                  style={styles.disclosureHeader}
-                  onPress={() => toggleFooterDisclosure('store')}
-                  activeOpacity={0.75}
-                >
-                  <Text style={styles.disclosureTitle}>STORE</Text>
-                  <Ionicons
-                    name={openFooterSection === 'store' ? 'chevron-up' : 'chevron-down'}
-                    size={16}
-                    color="#F4EBD9"
-                  />
-                </TouchableOpacity>
-                {openFooterSection === 'store' && (
-                  <View style={styles.disclosureBody}>
-                    <TouchableOpacity
-                      onPress={() => scrollToSection('store')}
-                      style={styles.disclosureContactRow}
-                    >
-                      <Ionicons name="location-outline" size={15} color="#D6AD74" />
-                      <Text style={styles.disclosureLinkText}>Longmeadow, MA</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => scrollToSection('store')}
-                      style={styles.disclosureContactRow}
-                    >
-                      <Ionicons name="time-outline" size={15} color="#D6AD74" />
-                      <Text style={styles.disclosureLinkText}>Store hours</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => Linking.openURL('tel:+14135550123')}
-                      style={styles.disclosureContactRow}
-                    >
-                      <Ionicons name="call-outline" size={15} color="#D6AD74" />
-                      <Text style={styles.disclosureLinkText}>(413) 555–0123</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
+                );
+              })}
             </View>
           </View>
 
           <View style={styles.footerBottomBar}>
-            <Text style={styles.footerLegalText}>
-              © 2026 The Bottle Shop. All rights reserved.   |   Drink responsibly.   |   21+ only.
-            </Text>
+            <Text style={styles.footerLegalText}>{snapshot.footer.legalText}</Text>
           </View>
         </View>
       </View>
@@ -1509,5 +1727,77 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     color: 'rgba(244, 235, 217, 0.85)',
     textAlign: 'center',
+  },
+  newArrivalsTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  newArrivalsSeeAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+  },
+  newArrivalsSeeAllText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    color: '#D6AD74',
+    textTransform: 'uppercase',
+  },
+  genericSection: {
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+    paddingVertical: 28,
+    paddingHorizontal: 18,
+  },
+  genericBgImage: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.45,
+  },
+  genericInner: {
+    width: '100%',
+    zIndex: 2,
+    gap: 10,
+  },
+  genericEyebrow: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 10.5,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  genericHeading: {
+    fontFamily: typography.fontFamilyDisplay,
+    fontWeight: '400',
+    fontSize: 32,
+    lineHeight: 39,
+    paddingTop: 2,
+    includeFontPadding: true,
+    textTransform: 'uppercase',
+  },
+  genericBody: {
+    fontFamily: typography.fontFamilyBody,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  genericCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    marginTop: 6,
+    minHeight: 40,
+    paddingVertical: 9,
+    paddingHorizontal: 15,
+    borderRadius: 4,
+  },
+  genericCtaText: {
+    fontFamily: typography.fontFamilyBodyBold,
+    fontSize: 10.5,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
 });
