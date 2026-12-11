@@ -102,7 +102,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     const productSections = snapshot.sections.filter(
       (s): s is NewArrivalsDynamicSection => s.type === 'new-arrivals'
     );
-    const handlesToFetch = Array.from(
+    const collectionHandles = Array.from(
       new Set(
         productSections.length > 0
           ? productSections.map((s) => s.collectionHandle || 'all')
@@ -110,18 +110,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )
     );
 
-    const nextMap: Record<string, Product[]> = {};
+    const collectionMap: Record<string, Product[]> = {};
     await Promise.all(
-      handlesToFetch.map(async (handle) => {
+      collectionHandles.map(async (handle) => {
         try {
           const response = await activeProvider.getProducts({
             collectionHandle: handle === 'all' ? undefined : handle,
-            first: 12,
+            first: 16,
             sortKey: handle === 'all' ? 'CREATED_AT' : undefined,
             reverse: handle === 'all',
           });
           if (response?.products?.length > 0) {
-            nextMap[handle] = response.products;
+            collectionMap[handle] = response.products;
           }
         } catch (err) {
           console.warn(`Failed to load Shopify products for ${handle}:`, err);
@@ -129,9 +129,44 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       })
     );
 
-    if (Object.keys(nextMap).length > 0) {
-      setSectionProductsMap((prev) => ({ ...prev, ...nextMap }));
-    }
+    const sectionMap: Record<string, Product[]> = {};
+    await Promise.all(
+      productSections.map(async (sec) => {
+        const fallbackList = collectionMap[sec.collectionHandle || 'all'] || [];
+        if (sec.productHandles.length === 0) {
+          sectionMap[sec.id] = fallbackList.slice(0, 6);
+          return;
+        }
+
+        const resolvedByHandle = await Promise.all(
+          sec.productHandles.slice(0, 8).map(async (pHandle) => {
+            const existing = fallbackList.find(
+              (p) => p.handle.toLowerCase() === pHandle.toLowerCase()
+            );
+            if (existing) return existing;
+            try {
+              return await activeProvider.getProductByHandle(pHandle);
+            } catch {
+              return null;
+            }
+          })
+        );
+
+        const explicitProducts = resolvedByHandle.filter((p): p is Product => Boolean(p));
+        const seenIds = new Set(explicitProducts.map((p) => p.id));
+        // If fewer than 4 resolved, top up smoothly with latest collection products
+        const merged =
+          explicitProducts.length >= 2
+            ? explicitProducts
+            : [
+                ...explicitProducts,
+                ...fallbackList.filter((p) => !seenIds.has(p.id)),
+              ];
+        sectionMap[sec.id] = merged.slice(0, 8);
+      })
+    );
+
+    setSectionProductsMap((prev) => ({ ...prev, ...collectionMap, ...sectionMap }));
     setLoadingProducts(false);
   }, [activeProvider, snapshot.sections]);
 
@@ -483,17 +518,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   const renderNewArrivalsSection = (section: NewArrivalsDynamicSection) => {
-    const rawList = sectionProductsMap[section.collectionHandle || 'all'] || [];
-    let displayList = rawList;
-    if (section.productHandles.length > 0 && rawList.length > 0) {
-      const matched = section.productHandles
-        .map((h) => rawList.find((p) => p.handle.toLowerCase() === h))
-        .filter((p): p is Product => Boolean(p));
-      if (matched.length > 0) {
-        displayList = matched;
-      }
-    }
-    displayList = displayList.slice(0, 6);
+    const rawList =
+      sectionProductsMap[section.id] ||
+      sectionProductsMap[section.collectionHandle || 'all'] ||
+      [];
+    const displayList = rawList.slice(0, 8);
 
     return (
       <View
@@ -540,6 +569,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         ) : displayList.length > 0 ? (
           <ScrollView
             horizontal
+            nestedScrollEnabled
             showsHorizontalScrollIndicator={false}
             snapToInterval={256}
             decelerationRate="fast"
