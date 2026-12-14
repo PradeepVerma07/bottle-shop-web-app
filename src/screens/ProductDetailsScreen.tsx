@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -34,6 +34,8 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   const { addToCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { activeProvider } = useProviderState();
+  const scrollRef = useRef<ScrollView>(null);
+  const recScrollRef = useRef<ScrollView>(null);
   const [recommendations, setRecommendations] = useState<Product[]>([]);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
 
@@ -51,7 +53,7 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   const [isAdding, setIsAdding] = useState<boolean>(false);
   const [addedMessage, setAddedMessage] = useState<boolean>(false);
 
-  // Reset state when switching to a recommended product
+  // Reset state & scroll to the top of the product / Add-to-Cart page when switching products
   useEffect(() => {
     setSelectedVariant(
       product.variants[0] || {
@@ -66,19 +68,33 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
     setActiveImageIndex(0);
     setQuantity(1);
     setAddedMessage(false);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    recScrollRef.current?.scrollTo({ x: 0, animated: false });
   }, [product.id]);
 
   useEffect(() => {
     let isMounted = true;
-    activeProvider.getProducts({ first: 10 }).then((res) => {
-      if (isMounted && res?.products) {
-        setRecommendations(res.products.filter((p) => p.id !== product.id).slice(0, 4));
-      }
-    });
+    activeProvider
+      .getProducts({ first: 20 })
+      .then((res) => {
+        if (!isMounted || !res?.products) return;
+        const candidates = res.products.filter((p) => p.id !== product.id);
+        const typeKey = (product.productType || '').toLowerCase();
+        const sameType = typeKey
+          ? candidates.filter((p) => (p.productType || '').toLowerCase() === typeKey)
+          : [];
+        const rest = typeKey
+          ? candidates.filter((p) => (p.productType || '').toLowerCase() !== typeKey)
+          : candidates;
+        setRecommendations([...sameType, ...rest].slice(0, 6));
+      })
+      .catch(() => {
+        if (isMounted) setRecommendations([]);
+      });
     return () => {
       isMounted = false;
     };
-  }, [product.id, activeProvider]);
+  }, [product.id, product.productType, activeProvider]);
 
   const wishlisted = isWishlisted(product.id);
   const isSoldOut =
@@ -164,9 +180,11 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
   return (
     <View style={styles.container}>
       <ScrollView
+        ref={scrollRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* 1. Square Bottle Media Gallery (.bs-product-media-gallery --ratio: 1.0) */}
         <View style={styles.galleryWrapper}>
@@ -398,7 +416,10 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
               <Text style={styles.recHeading}>YOU MAY ALSO LIKE</Text>
 
               <ScrollView
+                ref={recScrollRef}
                 horizontal
+                nestedScrollEnabled
+                keyboardShouldPersistTaps="handled"
                 showsHorizontalScrollIndicator={false}
                 snapToInterval={256}
                 decelerationRate="fast"
@@ -409,7 +430,10 @@ export const ProductDetailsScreen: React.FC<ProductDetailsScreenProps> = ({
                     <ProductCard
                       product={rec}
                       carouselMode
-                      onPress={() => onSelectRecommended?.(rec)}
+                      onPress={() => {
+                        scrollRef.current?.scrollTo({ y: 0, animated: false });
+                        onSelectRecommended?.(rec);
+                      }}
                     />
                   </View>
                 ))}

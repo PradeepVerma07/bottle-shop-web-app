@@ -116,6 +116,7 @@ export const RootNavigator: React.FC = () => {
       <View style={styles.viewport}>
         {selectedProduct ? (
           <ProductDetailsScreen
+            key={selectedProduct.id}
             product={selectedProduct}
             onBack={() => setSelectedProduct(null)}
             onSelectRecommended={(p) => setSelectedProduct(p)}
